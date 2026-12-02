@@ -14,7 +14,8 @@ type EntryStage =
   | "app"
   | "dashboard"
   | "readonly"
-  | "copy-source";
+  | "copy-source"
+  | "tvl-sample";
 type VariantCode = "PN" | "VL" | "PP" | "VT";
 type ConfirmedSurvey = {
   title: string;
@@ -124,7 +125,15 @@ const publicLabel = (value: string) =>
   value.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim();
 
 const defaultScreenCopy: Record<number, string> = {
-  1: "Klikni na ikonu a otevři COTO.",
+  1: `PRŮZKUM NÁZORŮ COTO je prvním nástrojem pro řízení populace „zdola“.
+
+a) Vyzkoušej sám cestu, jak se z „davu“ vytváří vláda rozumných lidí. Najdi problém a navrhni řešení – jiná cesta není a nikdy nebyla.
+b) Kopírováním užitečných návrhů zvětšíš tlak na řešení problémů – v obci a okolí.
+c) Od nápadů lidí v obcích (firmách, spolcích) vede cesta k řešení společných i společenských zájmů.
+d) Struktura COTO ti umožňuje ANONYMNÍ kontrolu, kam tvá podpora opravdu došla.
+
+Vyzkoušej – a uvidíš, že zkratka „tvl“ má sílu změnit svět – „Třídílný Volební List“, propojený shodným kódem vrací podíl na řízení událostí do rukou účastníka.
+…geniální řešení bývají prostá…`,
   2: 'Název pro řízení "zdola" začíná "hezky, česky" - pochopením /lomítka v názvu.\nNepochopený vtip odradí pitomce a lenochy, PRŮZKUM VLASTNÍCH I CIZÍCH NÁZORŮ můžeme sdílet kopírováním - a zvětšovat tlak na řešení.\nÚČASTNÍCI asi jen vyplní hodnocení nápadů, které považují za potřebné.\nSPRÁVCI jsou ti, kdo už s řízením (sebe, rodiny, firmy, obce či kraje) zkušenost - a tím i nápady mají.\nStruktura COTO umožňuje anonymní kontrolu, kam tvá podpora opravdu došla.\nVyzkoušej - a uvidíš',
   3: "Text cíle a filosofie můžeš upravit vpravo; změna se ihned ukáže vlevo.",
   4: "COTO vrací výsledky do nejmenších správních a společenských celků, kde téma vzniklo.",
@@ -166,7 +175,12 @@ type EditableCopy = {
 };
 
 const defaultEditableCopy: EditableCopy = {
-  roleSummary: "COTO je nástroj pro nejmenší správní a společenské celky – obce, spolky, školy nebo firmy, ale i pro osoby s vlastním IČO a samostatným účtem na propagaci. Na účtu správce ve výsledcích průzkumů najde každý účastník anonymně svůj vyplněný a odeslaný tiskopis TVL.",
+  roleSummary: `Nástrojem SPRÁVCE je trojice šablon TVL, počítač se skenerem, tiskárnou a internetem. A hlavně má správce schopnost najít problém v komunikaci a nabídnout důvěryhodnou cestu k řešení = kontrolovanou také „zdola“, vlastní aktivitou.
+Kopírováním dobrých návrhů roste i tlak na řešení v příslušné oblasti správních celků.
+
+ÚČASTNÍKŮM postačí pro vyzkoušení aplikace COTO otevření v mobilu nebo v počítači.
+Zobrazení tří šablon TVL je nabídkou pro vyzkoušení.
+Někomu k aktivitě pomůže český přístup k jazyku – je o tom, jak „lomítko“ mění ovce na berany…`,
   managerChoice: "IČO v systému ARES a samostatný Účet na propagaci ti potvrdí schopnost nabízet řešení otázek a potřebných projektů.",
   participantChoice: "Vyber v seznamu správce a průzkumy vhodné pro tvou podporu.",
   participantHelp: "Řešení podpoříš odesláním svého hodnocení. Poslat přátelům odkaz na šikovné projekty tě asi napadne. Velikost podpory stejného průzkumu donutí správce jednat – a také mu umožní vhodná řešení realizovat s doložitelnou podporou fyzických účastníků průzkumu. Anonymizér v trojici šablon listu TVL řeší vše… tvl… neke…",
@@ -207,7 +221,7 @@ const defaultTvlLayout: TvlLayout = {
   identityRow: 17,
 };
 
-const defaultPurposeText = `Cílem PRŮZKUMU NÁZORŮ aplikací COTO – v internetové i tištěné verzi je obnovení důvěry v hodnotu hlasu voliče.
+const previousPurposeText = `Cílem PRŮZKUMU NÁZORŮ aplikací COTO – v internetové i tištěné verzi je obnovení důvěry v hodnotu hlasu voliče.
 
 Aplikace COTO (Co/dáš a To/máš) mění formu průzkumů a zavedených volebních nástrojů na průkazný, anonymně kontrolovatelný proces – každým účastníkem průzkumu (!!!).
 
@@ -215,8 +229,17 @@ Třídílný Volební List (TVL ….řeší vše……..tvl!!!) umožňuje jedno
 
 Dobré průzkumy sdílením a kopírováním dobrých návrhů, projektů… posilují množinu lidí a obcí se stejnou problematikou… a donutí vládu problém řešit „zdola“, od nápadů jednotlivců.`;
 
+const defaultPurposeText = `Cílem Průzkumu názorů aplikací COTO – v internetové i v tištěné verzi je obnovení důvěry v hodnotu hlasu voliče.
+
+Aplikace COTO (Co/dáš a To/máš) mění formu průzkumů a zavedených volebních nástrojů na právně průkazný, anonymně kontrolovatelný = dohledatelný proces každým účastníkem průzkumu (!!!).
+
+Třídílný Volební List (TVL ….řeší vše……..tvl!!!) Shodný kód na trojici šablon + „časové razítko“ potvrzují vliv osobních aktivit na řešení problémů ve společnosti. Správcem vytištěný průzkum COTO (v obci, firmě..) je účetní i právní formou referenda. První ze tří šablon TVL (s adresou účastníka) zůstává v osobní databázi před odesláním.
+
+Sdílení a kopírování dobrých návrhů, oprav či projektů zvětšuje množinu lidí a obcí se stejnou problematikou… a donutí vládu problém řešit „zdola“, od nejmenších správních celků - obcí, spolků i živnostníků.`;
+
 const purposeHighlights = [
   ["PRŮZKUMU NÁZORŮ aplikací COTO", "purpose-red"],
+  ["právně průkazný, anonymně kontrolovatelný = dohledatelný proces", "purpose-green"],
   ["průkazný, anonymně kontrolovatelný proces", "purpose-green"],
   ["každým účastníkem průzkumu (!!!)", "purpose-red"],
   ["obnovení důvěry", "purpose-blue"],
@@ -225,7 +248,6 @@ const purposeHighlights = [
   ["Co/dáš a To/máš", "purpose-green"],
   ["Shodný kód", "purpose-blue"],
   ["časové razítko", "purpose-blue"],
-  ["Dobré průzkumy", "purpose-green"],
   ["zdola", "purpose-red"],
 ] as const;
 
@@ -856,13 +878,20 @@ export default function Home() {
     const restoreSavedWork = window.setTimeout(() => {
       try {
         const savedCopy = window.localStorage.getItem(SCREEN_COPY_STORAGE_KEY);
-        if (savedCopy) setScreenCopy({ ...defaultScreenCopy, ...JSON.parse(savedCopy) });
+        if (savedCopy) {
+          const savedScreens = JSON.parse(savedCopy);
+          if (savedScreens[1] === "Klikni na ikonu a otevři COTO.") delete savedScreens[1];
+          setScreenCopy({ ...defaultScreenCopy, ...savedScreens });
+        }
         const savedEditableCopy = window.localStorage.getItem(EDITABLE_COPY_STORAGE_KEY);
         if (savedEditableCopy) {
           const parsedCopy = JSON.parse(savedEditableCopy) as Partial<EditableCopy>;
           const migratedCopy = parsedCopy.aresInstructions === OLD_ARES_INSTRUCTIONS
             ? { ...parsedCopy, aresInstructions: defaultEditableCopy.aresInstructions }
             : parsedCopy;
+          if (migratedCopy.roleSummary === "COTO je nástroj pro nejmenší správní a společenské celky – obce, spolky, školy nebo firmy, ale i pro osoby s vlastním IČO a samostatným účtem na propagaci. Na účtu správce ve výsledcích průzkumů najde každý účastník anonymně svůj vyplněný a odeslaný tiskopis TVL.") {
+            delete migratedCopy.roleSummary;
+          }
           setEditableCopy({ ...defaultEditableCopy, ...migratedCopy });
         }
         const savedLayout = window.localStorage.getItem(TVL_LAYOUT_STORAGE_KEY);
@@ -882,7 +911,7 @@ export default function Home() {
 
   useEffect(() => {
     const savedPurpose = window.localStorage.getItem(PURPOSE_STORAGE_KEY);
-    if (!savedPurpose) return;
+    if (!savedPurpose || savedPurpose === previousPurposeText) return;
     const restoreSavedPurpose = window.setTimeout(() => setPurposeText(savedPurpose), 0);
     return () => window.clearTimeout(restoreSavedPurpose);
   }, []);
@@ -1314,10 +1343,10 @@ export default function Home() {
 
   if (entryStage === "icon") {
     return (
-      <main className="entry-screen with-live-editor">
+      <main className="entry-screen with-live-editor coto-intro-screen">
         <ScreenBadge current={1} />
         {renderEditor(1)}
-        <p className="screen-inline-copy entry-copy" aria-live="polite">{screenCopy[1]}</p>
+        <p className="screen-inline-copy coto-intro-copy" aria-live="polite">{screenCopy[1]}</p>
         <button
           className="coto-entry-icon video-look original-icon"
           onClick={() => setEntryStage("logo")}
@@ -1390,8 +1419,21 @@ export default function Home() {
         <ScreenBadge current={4} />
         {renderEditor(4)}
         <section className="entry-panel role-panel">
-          <img className="entry-mini-logo" src="/COTO-testovac/coto-logo-original.png" alt="Logo COTO" />
-          <p className="role-summary" aria-live="polite">{editableCopy.roleSummary}</p>
+          <div className="role-heading">
+            <img className="entry-mini-logo" src="/COTO-testovac/coto-logo-original.png" alt="Logo COTO" />
+            <button type="button" className="role-tvl-button" onClick={() => setEntryStage("tvl-sample")} aria-label="Otevřít celý digitální TVL na A4">
+              TVL
+            </button>
+          </div>
+          <div className="role-summary" aria-live="polite">
+            {editableCopy.roleSummary.split(/\n\s*\n/).map((paragraph, index) => (
+              <p key={index}>
+                {paragraph.split(/(\bTVL\b)/).map((part, partIndex) => (
+                  part === "TVL" ? <strong className="role-tvl-text" key={partIndex}>TVL</strong> : part
+                ))}
+              </p>
+            ))}
+          </div>
           <h1>Vyber si</h1>
           <div className="role-buttons">
             <button
@@ -1425,6 +1467,42 @@ export default function Home() {
           </section>
           <button className="muted" onClick={() => setEntryStage("purpose")}>ZPĚT</button>
         </section>
+      </main>
+    );
+  }
+
+  if (entryStage === "tvl-sample") {
+    const sample = {
+      ...sharedTvl,
+      variant: "PN" as const,
+      title: "Průzkum názorů",
+      organiser: "Správce průzkumu",
+      managerLogo: "",
+      personal: undefined,
+      projects: initialProjects,
+      participantSymbols: ["", "", "", ""],
+      validFrom: "",
+      validTo: "",
+      activationStamp: "",
+      variationSourceCode: undefined,
+      variationCopyStamp: undefined,
+      codeVisible: false,
+    };
+    return (
+      <main className="readonly-screen">
+        <div className="readonly-toolbar">
+          <strong>VZOR TŘÍDÍLNÉHO VOLEBNÍHO LISTU · A4</strong>
+          <button onClick={() => setEntryStage("roles")}>ZPĚT K VÝBĚRU ROLE</button>
+        </div>
+        <div className="preview-scroll">
+          <div className="tvl-paper original-a4" style={tvlLayoutStyle}>
+            <TvlSection kind="voucher" {...sample} onInspect={() => {}} />
+            <CutLine label="oddělit POUKÁZKU" />
+            <TvlSection kind="investment" {...sample} onInspect={() => {}} />
+            <CutLine label="oddělit INVESTICI" />
+            <TvlSection kind="receipt" {...sample} onInspect={() => {}} />
+          </div>
+        </div>
       </main>
     );
   }
@@ -2062,7 +2140,7 @@ export default function Home() {
               <div className="field-selector value-selector">
                 <small aria-live="polite">{publicLabel(editableCopy.managerExperienceLabel)}</small>
                 <button
-                  disabled={locked}
+                  disabled={locked || !screen7CodeChosen}
                   onClick={() => setSelectorOpen(selectorOpen === "value" ? null : "value")}
                   aria-expanded={selectorOpen === "value"}
                 >
@@ -2094,7 +2172,7 @@ export default function Home() {
               <div className="field-selector week-selector">
                 <small aria-live="polite">{publicLabel(editableCopy.surveyWeekLabel)}</small>
                 <button
-                  disabled={locked}
+                  disabled={locked || !screen7CodeChosen || !experienceChosen}
                   onClick={() => setSelectorOpen(selectorOpen === "week" ? null : "week")}
                   aria-expanded={selectorOpen === "week"}
                 >

@@ -109,8 +109,16 @@ test("originální logo a obrazovka cíle se nesmí znovu nahradit maketou", asy
   assert.ok(logo.byteLength > 1_000_000, "chybí dodané originální logo");
   assert.match(page, /coto-logo-original\.png/);
   assert.doesNotMatch(page, /coto-logo-video\.svg/);
-  for (const text of ["Cíl a filosofie internetové aplikace COTO", "obnovení důvěry", "průkazný, anonymně kontrolovatelný proces", "Třídílný Volební List"]) assert.match(page, new RegExp(text));
-  assert.match(page, /Shodný kód na trojici šablon/);
+  const screen = page.slice(page.indexOf('if (entryStage === "purpose")'), page.indexOf('if (entryStage === "roles")'));
+  const purposeText = page.match(/const defaultPurposeText = `([\s\S]*?)`;/)?.[1];
+  assert.ok(purposeText, "chybí výchozí text obrazovky 03");
+  assert.match(screen, /className="entry-panel purpose-panel"/);
+  assert.match(screen, /coto-logo-original\.png/);
+  assert.match(screen, /renderPurposeText\(paragraph\)/);
+  assert.doesNotMatch(screen, /Cíl a filosofie internetové aplikace COTO/);
+  for (const text of ["obnovení důvěry", "anonymně kontrolovatelný = dohledatelný proces", "Třídílný Volební List", "Shodný kód na trojici šablon"]) assert.ok(purposeText.includes(text), text);
+  const css = await readFile(new URL("../app/revision-2026-09-24.css", import.meta.url), "utf8");
+  assert.match(css, /^\.purpose-panel \{[^}]*border-radius: 18px !important;/m);
   assert.match(page, /purpose-text-editor/);
   assert.match(page, /localStorage\.setItem\(PURPOSE_STORAGE_KEY/);
 });
@@ -222,7 +230,7 @@ test("obrazovka 07 zachovává živou práci správce bez veřejných značek ok
 test("obrazovka 07 odkrývá kód, zkušenost a týden postupně", async () => {
   const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
   for (const state of ["screen7CodeChosen", "experienceChosen", "weekChosen"]) assert.match(page, new RegExp(state));
-  assert.match(page, /screen7CodeChosen \? `\$\{variant\}001` : "VYBER"/);
+  assert.match(page, /screen7CodeChosen \? `\$\{variant\}001` : "\\u00a0"/);
   assert.match(page, /disabled=\{locked \|\| !screen7CodeChosen\}/);
   assert.match(page, /disabled=\{locked \|\| !screen7CodeChosen \|\| !experienceChosen\}/);
   assert.match(page, /setScreen7CodeChosen\(true\)[\s\S]*?setExperienceChosen\(false\)[\s\S]*?setWeekChosen\(false\)/);
