@@ -215,7 +215,7 @@ const defaultTvlLayout: TvlLayout = {
   identityRow: 17,
 };
 
-const defaultPurposeText = `Cílem PRŮZKUMU NÁZORŮ aplikací COTO – v internetové i tištěné verzi je obnovení důvěry v hodnotu hlasu voliče.
+const previousPurposeText = `Cílem PRŮZKUMU NÁZORŮ aplikací COTO – v internetové i tištěné verzi je obnovení důvěry v hodnotu hlasu voliče.
 
 Aplikace COTO (Co/dáš a To/máš) mění formu průzkumů a zavedených volebních nástrojů na průkazný, anonymně kontrolovatelný proces – každým účastníkem průzkumu (!!!).
 
@@ -223,8 +223,17 @@ Třídílný Volební List (TVL ….řeší vše……..tvl!!!) umožňuje jedno
 
 Dobré průzkumy sdílením a kopírováním dobrých návrhů, projektů… posilují množinu lidí a obcí se stejnou problematikou… a donutí vládu problém řešit „zdola“, od nápadů jednotlivců.`;
 
+const defaultPurposeText = `Cílem Průzkumu názorů aplikací COTO – v internetové i v tištěné verzi je obnovení důvěry v hodnotu hlasu voliče.
+
+Aplikace COTO (Co/dáš a To/máš) mění formu průzkumů a zavedených volebních nástrojů na právně průkazný, anonymně kontrolovatelný = dohledatelný proces každým účastníkem průzkumu (!!!).
+
+Třídílný Volební List (TVL ….řeší vše……..tvl!!!) Shodný kód na trojici šablon + „časové razítko“ potvrzují vliv osobních aktivit na řešení problémů ve společnosti. Správcem vytištěný průzkum COTO (v obci, firmě..) je účetní i právní formou referenda. První ze tří šablon TVL (s adresou účastníka) zůstává v osobní databázi před odesláním.
+
+Sdílení a kopírování dobrých návrhů, oprav či projektů zvětšuje množinu lidí a obcí se stejnou problematikou… a donutí vládu problém řešit „zdola“, od nejmenších správních celků - obcí, spolků i živnostníků.`;
+
 const purposeHighlights = [
   ["PRŮZKUMU NÁZORŮ aplikací COTO", "purpose-red"],
+  ["právně průkazný, anonymně kontrolovatelný = dohledatelný proces", "purpose-green"],
   ["průkazný, anonymně kontrolovatelný proces", "purpose-green"],
   ["každým účastníkem průzkumu (!!!)", "purpose-red"],
   ["obnovení důvěry", "purpose-blue"],
@@ -233,7 +242,6 @@ const purposeHighlights = [
   ["Co/dáš a To/máš", "purpose-green"],
   ["Shodný kód", "purpose-blue"],
   ["časové razítko", "purpose-blue"],
-  ["Dobré průzkumy", "purpose-green"],
   ["zdola", "purpose-red"],
 ] as const;
 
@@ -894,7 +902,7 @@ export default function Home() {
 
   useEffect(() => {
     const savedPurpose = window.localStorage.getItem(PURPOSE_STORAGE_KEY);
-    if (!savedPurpose) return;
+    if (!savedPurpose || savedPurpose === previousPurposeText) return;
     const restoreSavedPurpose = window.setTimeout(() => setPurposeText(savedPurpose), 0);
     return () => window.clearTimeout(restoreSavedPurpose);
   }, []);
