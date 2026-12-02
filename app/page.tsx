@@ -124,7 +124,15 @@ const publicLabel = (value: string) =>
   value.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim();
 
 const defaultScreenCopy: Record<number, string> = {
-  1: "Klikni na ikonu a otevři COTO.",
+  1: `PRŮZKUM NÁZORŮ COTO je prvním nástrojem pro řízení populace „zdola“.
+
+a) Vyzkoušej sám cestu, jak se z „davu“ vytváří vláda rozumných lidí. Najdi problém a navrhni řešení – jiná cesta není a nikdy nebyla.
+b) Kopírováním užitečných návrhů zvětšíš tlak na řešení problémů – v obci a okolí.
+c) Od nápadů lidí v obcích (firmách, spolcích) vede cesta k řešení společných i společenských zájmů.
+d) Struktura COTO ti umožňuje ANONYMNÍ kontrolu, kam tvá podpora opravdu došla.
+
+Vyzkoušej – a uvidíš, že zkratka „tvl“ má sílu změnit svět – „Třídílný Volební List“, propojený shodným kódem vrací podíl na řízení událostí do rukou účastníka.
+…geniální řešení bývají prostá…`,
   2: 'Název pro řízení "zdola" začíná "hezky, česky" - pochopením /lomítka v názvu.\nNepochopený vtip odradí pitomce a lenochy, PRŮZKUM VLASTNÍCH I CIZÍCH NÁZORŮ můžeme sdílet kopírováním - a zvětšovat tlak na řešení.\nÚČASTNÍCI asi jen vyplní hodnocení nápadů, které považují za potřebné.\nSPRÁVCI jsou ti, kdo už s řízením (sebe, rodiny, firmy, obce či kraje) zkušenost - a tím i nápady mají.\nStruktura COTO umožňuje anonymní kontrolu, kam tvá podpora opravdu došla.\nVyzkoušej - a uvidíš',
   3: "Text cíle a filosofie můžeš upravit vpravo; změna se ihned ukáže vlevo.",
   4: "COTO vrací výsledky do nejmenších správních a společenských celků, kde téma vzniklo.",
@@ -856,7 +864,11 @@ export default function Home() {
     const restoreSavedWork = window.setTimeout(() => {
       try {
         const savedCopy = window.localStorage.getItem(SCREEN_COPY_STORAGE_KEY);
-        if (savedCopy) setScreenCopy({ ...defaultScreenCopy, ...JSON.parse(savedCopy) });
+        if (savedCopy) {
+          const savedScreens = JSON.parse(savedCopy);
+          if (savedScreens[1] === "Klikni na ikonu a otevři COTO.") delete savedScreens[1];
+          setScreenCopy({ ...defaultScreenCopy, ...savedScreens });
+        }
         const savedEditableCopy = window.localStorage.getItem(EDITABLE_COPY_STORAGE_KEY);
         if (savedEditableCopy) {
           const parsedCopy = JSON.parse(savedEditableCopy) as Partial<EditableCopy>;
@@ -1314,10 +1326,10 @@ export default function Home() {
 
   if (entryStage === "icon") {
     return (
-      <main className="entry-screen with-live-editor">
+      <main className="entry-screen with-live-editor coto-intro-screen">
         <ScreenBadge current={1} />
         {renderEditor(1)}
-        <p className="screen-inline-copy entry-copy" aria-live="polite">{screenCopy[1]}</p>
+        <p className="screen-inline-copy coto-intro-copy" aria-live="polite">{screenCopy[1]}</p>
         <button
           className="coto-entry-icon video-look original-icon"
           onClick={() => setEntryStage("logo")}

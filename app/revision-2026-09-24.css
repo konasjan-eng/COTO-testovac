@@ -1327,3 +1327,17 @@ button.survey-copy-count:focus-visible {
     font-size: 12px !important;
   }
 }
+
+.entry-screen.coto-intro-screen {
+  align-content: center;
+  gap: 20px;
+}
+
+.coto-intro-screen .coto-intro-copy {
+  width: min(100%, 780px);
+  padding: clamp(14px, 3vw, 24px);
+  border-left: 4px solid var(--video-gold);
+  background: #fffbeccc;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
