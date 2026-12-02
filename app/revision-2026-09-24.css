@@ -1341,3 +1341,42 @@ button.survey-copy-count:focus-visible {
   font-size: 18px;
   overflow-wrap: anywhere;
 }
+
+.role-heading {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-items: center;
+  align-items: center;
+  gap: 16px;
+  width: min(100%, 400px);
+  margin-inline: auto;
+}
+
+.role-heading .entry-mini-logo,
+.role-heading .role-tvl-button {
+  width: 100%;
+  height: clamp(56px, 12vw, 88px);
+  margin: 0;
+  border: 2px solid #d4af37;
+  border-radius: 12px;
+  background: #fffdf6;
+  object-fit: contain;
+}
+
+.role-heading .role-tvl-button,
+.role-summary .role-tvl-text {
+  color: #17613c;
+  font-weight: 800;
+}
+
+.role-heading .role-tvl-button {
+  font-size: clamp(24px, 5vw, 36px);
+}
+
+.role-summary p {
+  margin: 0;
+}
+
+.role-summary p + p {
+  margin-top: 0.8em;
+}

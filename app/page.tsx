@@ -14,7 +14,8 @@ type EntryStage =
   | "app"
   | "dashboard"
   | "readonly"
-  | "copy-source";
+  | "copy-source"
+  | "tvl-sample";
 type VariantCode = "PN" | "VL" | "PP" | "VT";
 type ConfirmedSurvey = {
   title: string;
@@ -174,7 +175,12 @@ type EditableCopy = {
 };
 
 const defaultEditableCopy: EditableCopy = {
-  roleSummary: "COTO je nástroj pro nejmenší správní a společenské celky – obce, spolky, školy nebo firmy, ale i pro osoby s vlastním IČO a samostatným účtem na propagaci. Na účtu správce ve výsledcích průzkumů najde každý účastník anonymně svůj vyplněný a odeslaný tiskopis TVL.",
+  roleSummary: `Nástrojem SPRÁVCE je trojice šablon TVL, počítač se skenerem, tiskárnou a internetem. A hlavně má správce schopnost najít problém v komunikaci a nabídnout důvěryhodnou cestu k řešení = kontrolovanou také „zdola“, vlastní aktivitou.
+Kopírováním dobrých návrhů roste i tlak na řešení v příslušné oblasti správních celků.
+
+ÚČASTNÍKŮM postačí pro vyzkoušení aplikace COTO otevření v mobilu nebo v počítači.
+Zobrazení tří šablon TVL je nabídkou pro vyzkoušení.
+Někomu k aktivitě pomůže český přístup k jazyku – je o tom, jak „lomítko“ mění ovce na berany…`,
   managerChoice: "IČO v systému ARES a samostatný Účet na propagaci ti potvrdí schopnost nabízet řešení otázek a potřebných projektů.",
   participantChoice: "Vyber v seznamu správce a průzkumy vhodné pro tvou podporu.",
   participantHelp: "Řešení podpoříš odesláním svého hodnocení. Poslat přátelům odkaz na šikovné projekty tě asi napadne. Velikost podpory stejného průzkumu donutí správce jednat – a také mu umožní vhodná řešení realizovat s doložitelnou podporou fyzických účastníků průzkumu. Anonymizér v trojici šablon listu TVL řeší vše… tvl… neke…",
@@ -883,6 +889,9 @@ export default function Home() {
           const migratedCopy = parsedCopy.aresInstructions === OLD_ARES_INSTRUCTIONS
             ? { ...parsedCopy, aresInstructions: defaultEditableCopy.aresInstructions }
             : parsedCopy;
+          if (migratedCopy.roleSummary === "COTO je nástroj pro nejmenší správní a společenské celky – obce, spolky, školy nebo firmy, ale i pro osoby s vlastním IČO a samostatným účtem na propagaci. Na účtu správce ve výsledcích průzkumů najde každý účastník anonymně svůj vyplněný a odeslaný tiskopis TVL.") {
+            delete migratedCopy.roleSummary;
+          }
           setEditableCopy({ ...defaultEditableCopy, ...migratedCopy });
         }
         const savedLayout = window.localStorage.getItem(TVL_LAYOUT_STORAGE_KEY);
@@ -1410,8 +1419,21 @@ export default function Home() {
         <ScreenBadge current={4} />
         {renderEditor(4)}
         <section className="entry-panel role-panel">
-          <img className="entry-mini-logo" src="/COTO-testovac/coto-logo-original.png" alt="Logo COTO" />
-          <p className="role-summary" aria-live="polite">{editableCopy.roleSummary}</p>
+          <div className="role-heading">
+            <img className="entry-mini-logo" src="/COTO-testovac/coto-logo-original.png" alt="Logo COTO" />
+            <button type="button" className="role-tvl-button" onClick={() => setEntryStage("tvl-sample")} aria-label="Otevřít celý digitální TVL na A4">
+              TVL
+            </button>
+          </div>
+          <div className="role-summary" aria-live="polite">
+            {editableCopy.roleSummary.split(/\n\s*\n/).map((paragraph, index) => (
+              <p key={index}>
+                {paragraph.split(/(\bTVL\b)/).map((part, partIndex) => (
+                  part === "TVL" ? <strong className="role-tvl-text" key={partIndex}>TVL</strong> : part
+                ))}
+              </p>
+            ))}
+          </div>
           <h1>Vyber si</h1>
           <div className="role-buttons">
             <button
@@ -1445,6 +1467,42 @@ export default function Home() {
           </section>
           <button className="muted" onClick={() => setEntryStage("purpose")}>ZPĚT</button>
         </section>
+      </main>
+    );
+  }
+
+  if (entryStage === "tvl-sample") {
+    const sample = {
+      ...sharedTvl,
+      variant: "PN" as const,
+      title: "Průzkum názorů",
+      organiser: "Správce průzkumu",
+      managerLogo: "",
+      personal: undefined,
+      projects: initialProjects,
+      participantSymbols: ["", "", "", ""],
+      validFrom: "",
+      validTo: "",
+      activationStamp: "",
+      variationSourceCode: undefined,
+      variationCopyStamp: undefined,
+      codeVisible: false,
+    };
+    return (
+      <main className="readonly-screen">
+        <div className="readonly-toolbar">
+          <strong>VZOR TŘÍDÍLNÉHO VOLEBNÍHO LISTU · A4</strong>
+          <button onClick={() => setEntryStage("roles")}>ZPĚT K VÝBĚRU ROLE</button>
+        </div>
+        <div className="preview-scroll">
+          <div className="tvl-paper original-a4" style={tvlLayoutStyle}>
+            <TvlSection kind="voucher" {...sample} onInspect={() => {}} />
+            <CutLine label="oddělit POUKÁZKU" />
+            <TvlSection kind="investment" {...sample} onInspect={() => {}} />
+            <CutLine label="oddělit INVESTICI" />
+            <TvlSection kind="receipt" {...sample} onInspect={() => {}} />
+          </div>
+        </div>
       </main>
     );
   }
