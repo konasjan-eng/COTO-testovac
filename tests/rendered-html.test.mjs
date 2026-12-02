@@ -230,7 +230,7 @@ test("obrazovka 07 zachovává živou práci správce bez veřejných značek ok
 test("obrazovka 07 odkrývá kód, zkušenost a týden postupně", async () => {
   const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
   for (const state of ["screen7CodeChosen", "experienceChosen", "weekChosen"]) assert.match(page, new RegExp(state));
-  assert.match(page, /screen7CodeChosen \? `\$\{variant\}001` : "VYBER"/);
+  assert.match(page, /screen7CodeChosen \? `\$\{variant\}001` : "\\u00a0"/);
   assert.match(page, /disabled=\{locked \|\| !screen7CodeChosen\}/);
   assert.match(page, /disabled=\{locked \|\| !screen7CodeChosen \|\| !experienceChosen\}/);
   assert.match(page, /setScreen7CodeChosen\(true\)[\s\S]*?setExperienceChosen\(false\)[\s\S]*?setWeekChosen\(false\)/);

@@ -2140,7 +2140,7 @@ export default function Home() {
               <div className="field-selector value-selector">
                 <small aria-live="polite">{publicLabel(editableCopy.managerExperienceLabel)}</small>
                 <button
-                  disabled={locked}
+                  disabled={locked || !screen7CodeChosen}
                   onClick={() => setSelectorOpen(selectorOpen === "value" ? null : "value")}
                   aria-expanded={selectorOpen === "value"}
                 >
@@ -2172,7 +2172,7 @@ export default function Home() {
               <div className="field-selector week-selector">
                 <small aria-live="polite">{publicLabel(editableCopy.surveyWeekLabel)}</small>
                 <button
-                  disabled={locked}
+                  disabled={locked || !screen7CodeChosen || !experienceChosen}
                   onClick={() => setSelectorOpen(selectorOpen === "week" ? null : "week")}
                   aria-expanded={selectorOpen === "week"}
                 >
