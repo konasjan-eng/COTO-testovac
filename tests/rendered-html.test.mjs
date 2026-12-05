@@ -251,7 +251,7 @@ test("horní nabídky nepřekrývá duplicitní nápověda a týdnů jsou čtyř
   const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
   const printCss = await readFile(new URL("../app/print-a4-2026-10-04.css", import.meta.url), "utf8");
   assert.match(page, /weeks\.slice\(0, 4\)\.map/);
-  assert.match(page, /week-option-help/);
+  assert.match(page, /headerFields=\{workingHeaderFields\}/);
   assert.match(page, /data-help=\{editableCopy\.surveyWeekHelp\}/);
   assert.match(page, /publicLabel\(editableCopy\.managerExperienceLabel\)/);
   assert.match(printCss, /grid-template-columns: repeat\(3, minmax\(0, 1fr\)\) !important/);

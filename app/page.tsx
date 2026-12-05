@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode, type KeyboardEvent } from "react";
 
 type Project = { title: string; detail: string; unused: boolean };
 type SectionKind = "voucher" | "investment" | "receipt";
@@ -572,6 +572,7 @@ function TvlSection({
   showWindowGuides = false,
   codeVisible = true,
   showControls,
+  headerFields,
   onBack,
   onFinish,
   onInspect,
@@ -601,6 +602,7 @@ function TvlSection({
   showWindowGuides?: boolean;
   codeVisible?: boolean;
   showControls?: boolean;
+  headerFields?: { variant: ReactNode; value: ReactNode; week: ReactNode };
   onBack?: () => void;
   onFinish?: () => void;
   onInspect: (index: number) => void;
@@ -618,20 +620,20 @@ function TvlSection({
   return (
     <section className={"tvl-section " + kind} aria-label={labels[kind]}>
       <div className="tvl-topline">
-        <span>
+        {headerFields?.variant ?? <span>
           <b>{sheetNumber ? `Kód TVL č. ${String(sheetNumber).padStart(3, "0")}` : "Kód varianty COTO"}</b>
           <i>{codeVisible ? `${variant}001` : "—"}</i>
-        </span>
+        </span>}
         <h2><em>{numbers[kind]}</em> {labels[kind]}</h2>
-        <span>
+        {headerFields?.value ?? <span>
           <b>Hodnota zkušeností správce</b>
           <i>{surveyValue}</i>
-        </span>
-        <span className="validity">
+        </span>}
+        {headerFields?.week ?? <span className="validity">
           <b>Týden platnosti listu</b>
           <i>{validFrom}</i>
           <i>{validTo}</i>
-        </span>
+        </span>}
       </div>
 
       <div className="tvl-columns">
@@ -1318,6 +1320,101 @@ export default function Home() {
   };
 
   const participantCode = role === "participant" && participantTvlCode ? participantTvlCode : code;
+  const workingHeaderFields = {
+    variant: (
+      <div className="field-selector manager-help" data-help={editableCopy.surveyChoiceHelp}>
+        <small aria-live="polite">{publicLabel(editableCopy.surveyChoiceLabel)}</small>
+        <button
+          disabled={locked || copySurveyMode}
+          onClick={() => setSelectorOpen(selectorOpen === "variant" ? null : "variant")}
+          aria-expanded={selectorOpen === "variant"}
+        >
+          <b>{screen7CodeChosen ? `${variant}001` : "\u00a0"}</b>
+          <span>{screen7CodeChosen ? chosenVariant.name : "\u00a0"}</span>
+          <em>▾</em>
+        </button>
+        {selectorOpen === "variant" && (
+          <div className="selector-menu" role="listbox">
+              <p className="header-field-help">{editableCopy.surveyChoiceHelp}</p>
+            {variantOptions.map((option) => (
+              <button
+                key={option.code}
+                className={screen7CodeChosen && variant === option.code ? "chosen" : ""}
+                onClick={() => chooseVariant(option.code)}
+              >
+                <b>{option.code}001</b>
+                <span>{option.name}<small>{option.description}</small></span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    ),
+    value: (
+      <div className="field-selector manager-help value-selector" data-help={editableCopy.managerExperienceHelp}>
+        <small aria-live="polite">{publicLabel(editableCopy.managerExperienceLabel)}</small>
+        <button
+          disabled={locked || !screen7CodeChosen}
+          onClick={() => setSelectorOpen(selectorOpen === "value" ? null : "value")}
+          aria-expanded={selectorOpen === "value"}
+        >
+          <b>{experienceChosen ? surveyValue : "\u00a0"}</b>
+          <span>{experienceChosen
+            ? surveyValue === 1 ? "20–39 let" : surveyValue === 2 ? "40–59 let" : "60–89 let"
+            : "\u00a0"}</span>
+          <em>▾</em>
+        </button>
+        {selectorOpen === "value" && (
+          <div className="selector-menu value-menu" role="listbox">
+              <p className="header-field-help">{editableCopy.managerExperienceHelp}</p>
+            {[
+              { value: 1, age: "20–39 let" },
+              { value: 2, age: "40–59 let" },
+              { value: 3, age: "60–89 let" },
+            ].map((option) => (
+              <button
+                key={option.value}
+                className={experienceChosen && surveyValue === option.value ? "chosen" : ""}
+                onClick={() => chooseSurveyValue(option.value)}
+              >
+                <b>{option.value}</b><span>{option.age}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    ),
+    week: (
+      <div className="field-selector manager-help week-selector" data-help={editableCopy.surveyWeekHelp}>
+        <small aria-live="polite">{publicLabel(editableCopy.surveyWeekLabel)}</small>
+        <button
+          disabled={locked || !screen7CodeChosen || !experienceChosen}
+          onClick={() => setSelectorOpen(selectorOpen === "week" ? null : "week")}
+          aria-expanded={selectorOpen === "week"}
+        >
+          <b>{weekChosen ? validity.period : "\u00a0"}</b><em>▾</em>
+        </button>
+        {selectorOpen === "week" && (
+          <div className="selector-menu week-menu" role="listbox">
+              <p className="header-field-help">{editableCopy.surveyWeekHelp}</p>
+            {weeks.slice(0, 4).map((week) => (
+              <button
+                key={week.start}
+                className={
+                  (weekChosen && start === week.start ? "chosen" : "")
+                }
+                onClick={() => chooseWeek(week.start)}
+              >
+                {week.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    ),
+  };
+
+
   const sharedTvl = {
     code: participantCode,
     organiser,
@@ -2109,95 +2206,6 @@ export default function Home() {
         <>
           <section className="live-workbench">
             <img className="screen7-logo" src="/COTO-testovac/coto-logo-original.png" alt="Logo aplikace COTO" />
-            <div className="live-selector-row">
-              <div className="field-selector">
-                <small aria-live="polite">{publicLabel(editableCopy.surveyChoiceLabel)}</small>
-                <button
-                  disabled={locked || copySurveyMode}
-                  onClick={() => setSelectorOpen(selectorOpen === "variant" ? null : "variant")}
-                  aria-expanded={selectorOpen === "variant"}
-                >
-                  <b>{screen7CodeChosen ? `${variant}001` : "\u00a0"}</b>
-                  <span>{screen7CodeChosen ? chosenVariant.name : "\u00a0"}</span>
-                  <em>▾</em>
-                </button>
-                {selectorOpen === "variant" && (
-                  <div className="selector-menu" role="listbox">
-                    {variantOptions.map((option) => (
-                      <button
-                        key={option.code}
-                        className={screen7CodeChosen && variant === option.code ? "chosen" : ""}
-                        onClick={() => chooseVariant(option.code)}
-                      >
-                        <b>{option.code}001</b>
-                        <span>{option.name}<small>{option.description}</small></span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="field-selector value-selector">
-                <small aria-live="polite">{publicLabel(editableCopy.managerExperienceLabel)}</small>
-                <button
-                  disabled={locked || !screen7CodeChosen}
-                  onClick={() => setSelectorOpen(selectorOpen === "value" ? null : "value")}
-                  aria-expanded={selectorOpen === "value"}
-                >
-                  <b>{experienceChosen ? surveyValue : "\u00a0"}</b>
-                  <span>{experienceChosen
-                    ? surveyValue === 1 ? "20–39 let" : surveyValue === 2 ? "40–59 let" : "60–89 let"
-                    : "\u00a0"}</span>
-                  <em>▾</em>
-                </button>
-                {selectorOpen === "value" && (
-                  <div className="selector-menu value-menu" role="listbox">
-                    {[
-                      { value: 1, age: "20–39 let" },
-                      { value: 2, age: "40–59 let" },
-                      { value: 3, age: "60–89 let" },
-                    ].map((option) => (
-                      <button
-                        key={option.value}
-                        className={experienceChosen && surveyValue === option.value ? "chosen" : ""}
-                        onClick={() => chooseSurveyValue(option.value)}
-                      >
-                        <b>{option.value}</b><span>{option.age}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="field-selector week-selector">
-                <small aria-live="polite">{publicLabel(editableCopy.surveyWeekLabel)}</small>
-                <button
-                  disabled={locked || !screen7CodeChosen || !experienceChosen}
-                  onClick={() => setSelectorOpen(selectorOpen === "week" ? null : "week")}
-                  aria-expanded={selectorOpen === "week"}
-                >
-                  <b>{weekChosen ? validity.period : "\u00a0"}</b><em>▾</em>
-                </button>
-                {selectorOpen === "week" && (
-                  <div className="selector-menu week-menu" role="listbox">
-                    {weeks.slice(0, 4).map((week) => (
-                      <button
-                        key={week.start}
-                        className={
-                          "manager-help week-option-help " +
-                          (weekChosen && start === week.start ? "chosen" : "")
-                        }
-                        data-help={editableCopy.surveyWeekHelp}
-                        onClick={() => chooseWeek(week.start)}
-                      >
-                        {week.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-
             {variationSourceCode && (
               <p className="working-variation manager-help" data-help={editableCopy.copyCountHelp}>
                 <b>Variace</b>
@@ -2216,6 +2224,7 @@ export default function Home() {
                   kind="investment"
                   {...sharedTvl}
                   showControls
+                  headerFields={workingHeaderFields}
                   onBack={() => setEntryStage("variants")}
                   onFinish={openStampedPreview}
                   onInspect={setSelected}
