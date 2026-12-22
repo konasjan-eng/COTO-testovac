@@ -413,3 +413,38 @@
     display: block !important;
   }
 }
+
+.working-investment .tvl-topline:has(.field-selector) {
+  height: auto;
+  min-height: 0;
+  align-items: end;
+}
+
+.working-investment .tvl-topline .field-selector {
+  grid-template-rows: auto auto;
+  min-width: 0;
+}
+
+.working-investment .tvl-topline .field-selector > small {
+  white-space: normal;
+  font-size: 11px;
+  line-height: 1.15;
+}
+
+.working-investment .tvl-topline .field-selector > button {
+  height: auto;
+  min-height: 36px !important;
+}
+
+.header-field-help {
+  margin: 0;
+  padding: 8px;
+  background: #fff8d9;
+  color: #27312c;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.field-selector:has(button[aria-expanded="true"])::after {
+  content: none;
+}
