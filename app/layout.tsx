@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./coto-screen03.css";
 import "./participant.css";
 import "./tvl-corrections.css";
 import "./flow.css";

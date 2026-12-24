@@ -16,6 +16,7 @@ type EntryStage =
   | "readonly"
   | "copy-source"
   | "tvl-sample"
+  | "tvl-original"
   | "manager-list"
   | "manager-rows"
   | "participant-preview"
@@ -36,7 +37,7 @@ type ConfirmedSurvey = {
   order?: number;
   rootTopic?: string;
 };
-type ResultRow = { topic: string; personalCode: string; stamp: string; score: number };
+type ResultRow = { topic: string; personalCode: string; stamp: string; score: number; surveyCode?: string };
 const LOCAL_DIRECTORY = "coto-local-directory-v1";
 const LOCAL_RESULTS = "coto-local-results-v1";
 const LOCAL_COPY_LIMIT = "coto-local-copy-limit-v1";
@@ -209,7 +210,7 @@ Někomu k aktivitě pomůže český přístup k jazyku – je o tom, jak „lom
   managerChoice: "IČO v systému ARES a samostatný Účet na propagaci ti potvrdí schopnost nabízet řešení otázek a potřebných projektů.",
   participantChoice: "Vyber v seznamu správce a průzkumy vhodné pro tvou podporu.",
   participantHelp: "Řešení podpoříš odesláním svého hodnocení. Poslat přátelům odkaz na šikovné projekty tě asi napadne. Velikost podpory stejného průzkumu donutí správce jednat – a také mu umožní vhodná řešení realizovat s doložitelnou podporou fyzických účastníků průzkumu. Anonymizér v trojici šablon listu TVL řeší vše… tvl… neke…",
-  aresHeading: "Ověření správce v ARES a účtu na propagaci v bankovním prostředí",
+  aresHeading: "Ověření identity správce v systému ARES včetně samostatného účtu na propagaci (obce, firmy apod.) průzkumů COTO",
   aresInstructions: "Zadej IČO a samostatný účet na propagaci.\n\n1. IČO se automaticky zkontroluje ve veřejném systému ARES.\n2. Účet na propagaci se zkontroluje podle českého formátu a bankovního kontrolního součtu. Jeho majitele potvrdí bankovní prostředí při připojení účtu.\n3. Na chybné nebo neexistující IČO či neplatné číslo účtu upozorní hláška.\n4. Ověřená identita správce se ihned přenese do okna A. Správce může pod ni doplnit logo své firmy; obec vloží lvíčka.",
   verifiedManager: "Ověřený správce",
   copySurveyLabel: "Vlož kód jiného průzkumu stejné varianty",
@@ -574,6 +575,9 @@ function CutLine({ label }: { label: string }) {
 
 function TvlSection({
   kind,
+  cleanPreview = false,
+  firstInsertedAt,
+  sentCopies = 0,
   code,
   organiser,
   managerLogo,
@@ -604,6 +608,9 @@ function TvlSection({
   onInspect,
 }: {
   kind: SectionKind;
+  cleanPreview?: boolean;
+  firstInsertedAt?: string;
+  sentCopies?: number;
   code: string;
   organiser: string;
   managerLogo?: string;
@@ -647,18 +654,17 @@ function TvlSection({
     <section className={"tvl-section " + kind} aria-label={labels[kind]}>
       <div className="tvl-topline">
         {headerFields?.variant ?? <span>
-          <b>{sheetNumber ? `Kód TVL č. ${String(sheetNumber).padStart(3, "0")}` : "Kód varianty COTO"}</b>
+          <b>{sheetNumber ? `Kód TVL č. ${String(sheetNumber).padStart(3, "0")}` : "Kód použité varianty COTO"}</b>
           <i>{codeVisible ? `${variant}001` : "—"}</i>
         </span>}
         <h2><em>{numbers[kind]}</em> {labels[kind]}</h2>
         {headerFields?.value ?? <span>
-          <b>Hodnota zkušeností správce</b>
-          <i>{surveyValue}</i>
+          <b>Datum prvního vložení</b>
+          <i>{firstInsertedAt || "—"}</i>
         </span>}
         {headerFields?.week ?? <span className="validity">
-          <b>Týden platnosti listu</b>
-          <i>{validFrom}</i>
-          <i>{validTo}</i>
+          <b>Počet odeslaných kopií</b>
+          <i>{sentCopies}</i>
         </span>}
       </div>
 
@@ -726,11 +732,11 @@ function TvlSection({
 
         <div className="tvl-right">
           <div className="survey-box">
-            <h3>{codeVisible ? title : "Průzkum zatím nevybrán"}</h3>
+            {codeVisible && !cleanPreview && <h3>{title}</h3>}
             <div className="project-list window-c">
               {showWindowGuides && <span className="window-letter">C</span>}
               <div className="project-columns">
-                <span>Návrh, otázka nebo projekt</span>
+                <span>{cleanPreview || !codeVisible ? "Problémy, návrhy řešení, nápady a projekty k hodnocení stupnicí 1–9" : "Návrh, otázka nebo projekt"}</span>
                 <b>Hodnocení účastníkem 1–9</b>
               </div>
               {projects.map((project, index) => (
@@ -745,7 +751,7 @@ function TvlSection({
                 >
                   <span className="project-field">
                     <strong>
-                      {project.unused ? "× NEPOUŽITO" : project.title || "Klikni a zapiš projekt nebo otázku"}
+                      {project.unused ? "× NEPOUŽITO" : project.title || (cleanPreview ? "\u00a0" : "Klikni a zapiš projekt nebo otázku")}
                     </strong>
                   </span>
                   <span
@@ -783,7 +789,7 @@ function TvlSection({
             </div>
           )}
 
-          {kind === "investment" && (
+          {kind === "investment" && !cleanPreview && (
             <div className="section-explanation">
               <b>Kvalita účastníka je zdrojem i cílem správce.</b>
               <ol>
@@ -795,7 +801,7 @@ function TvlSection({
             </div>
           )}
 
-          {kind === "receipt" && (
+          {kind === "receipt" && !cleanPreview && (
             <div className="section-explanation receipt-copy">
               <b>Výsledek se vrací na související TVL.</b>
               <p>
@@ -807,7 +813,7 @@ function TvlSection({
         </div>
       </div>
 
-      {kind === "voucher" && (
+      {kind === "voucher" && !cleanPreview && (
         <div className="voucher-footer">
           <div className="voucher-instructions">
             {voucherHelp || defaultVoucherHelp}
@@ -817,7 +823,7 @@ function TvlSection({
           </div>
         </div>
       )}
-      {kind === "receipt" && (
+      {kind === "receipt" && !cleanPreview && (
         <div className="invalid-warning">
           PŘI PŘEPISOVÁNÍ A ŠKRTÁNÍ JE TIŠTĚNÝ LIST NEPLATNÝ!
         </div>
@@ -931,6 +937,7 @@ export default function Home() {
           const migratedCopy = parsedCopy.aresInstructions === OLD_ARES_INSTRUCTIONS
             ? { ...parsedCopy, aresInstructions: defaultEditableCopy.aresInstructions }
             : parsedCopy;
+          if (migratedCopy.aresHeading === "Ověření správce v ARES a účtu na propagaci v bankovním prostředí") delete migratedCopy.aresHeading;
           if (migratedCopy.roleSummary === "COTO je nástroj pro nejmenší správní a společenské celky – obce, spolky, školy nebo firmy, ale i pro osoby s vlastním IČO a samostatným účtem na propagaci. Na účtu správce ve výsledcích průzkumů najde každý účastník anonymně svůj vyplněný a odeslaný tiskopis TVL.") {
             delete migratedCopy.roleSummary;
           }
@@ -1363,7 +1370,7 @@ export default function Home() {
     const personalCode = participantCode + participantSymbols.join("");
     const current = readLocal<ResultRow[]>(LOCAL_RESULTS, resultRows);
     if (current.some(item => item.personalCode === personalCode)) { setFormError("Tento TVL už je uložen."); return; }
-    const updated = [...current, { topic: rootTopic, personalCode, stamp: stamp.toISOString(), score: scores.reduce((sum, n) => sum + n, 0) }];
+    const updated = [...current, { topic: rootTopic, personalCode, surveyCode: copiedSurveyCode || code, stamp: stamp.toISOString(), score: scores.reduce((sum, n) => sum + n, 0) }];
     if (!writeLocal(LOCAL_RESULTS, updated)) { setFormError("Místní uložení selhalo. Zkus to znovu."); return; }
     setResultRows(updated);
     setReceipt(
@@ -1399,7 +1406,7 @@ export default function Home() {
   const workingHeaderFields = {
     variant: (
       <div className="field-selector manager-help" data-help={editableCopy.surveyChoiceHelp}>
-        <small aria-live="polite">{publicLabel(editableCopy.surveyChoiceLabel)}</small>
+        <small aria-live="polite">Kód použité varianty COTO</small>
         <button
           disabled={locked || copySurveyMode}
           onClick={() => setSelectorOpen(selectorOpen === "variant" ? null : "variant")}
@@ -1493,6 +1500,8 @@ export default function Home() {
 
   const sharedTvl = {
     code: participantCode,
+    firstInsertedAt: live.find(item => item.code === (role === "participant" ? copiedSurveyCode : code))?.activationStamp || "",
+    sentCopies: resultRows.filter(row => row.surveyCode === (role === "participant" ? copiedSurveyCode : code)).length,
     organiser: role === "participant" && participantOpen ? sourceManager : organiser,
     managerLogo: role === "participant" ? "" : managerLogo,
     variant,
@@ -1568,10 +1577,10 @@ export default function Home() {
           </button>
           <div className="role-heading">
             <img className="entry-mini-logo" src="/COTO-testovac/coto-logo-original.png" alt="Logo COTO" />
-            <button type="button" className="role-tvl-button tvl-acronym" onClick={() => { setSampleReturn("purpose"); setEntryStage("tvl-sample"); }} aria-label="Otevřít třídílný volební list">
-              <span><b>T</b><small>Třídílný</small></span><span><b>V</b><small>Volební</small></span><span><b>L</b><small>List</small></span>
-              <small>(.......tvl.......?)</small>
-            </button>
+            <div className="screen03-tvl-buttons" aria-label="Otevřít třídílný volební list">
+              <button type="button" onClick={() => { setSampleReturn("purpose"); setEntryStage("tvl-original"); }}>Originál 2012</button>
+              <button type="button" onClick={() => { setSampleReturn("purpose"); setEntryStage("tvl-sample"); }}>Digitální verze</button>
+            </div>
           </div>
           <div className="purpose-workspace">
             <div className="purpose-copy" aria-label="Výsledný text cíle a filosofie">
@@ -1673,6 +1682,21 @@ export default function Home() {
     </section></main>;
   }
 
+  if (entryStage === "tvl-original") {
+    return (
+      <main className="readonly-screen original-tvl-view">
+        <div className="readonly-toolbar">
+          <strong>Originál TVL 2012</strong>
+          <button onClick={() => setEntryStage(sampleReturn)}>ZPĚT</button>
+          <a href="/COTO-testovac/tvl-original-2012.pdf" target="_blank" rel="noreferrer">OTEVŘÍT PDF</a>
+        </div>
+        <object data="/COTO-testovac/tvl-original-2012.pdf" type="application/pdf" aria-label="Originál TVL 2012">
+          <a href="/COTO-testovac/tvl-original-2012.pdf">Otevřít originál TVL 2012</a>
+        </object>
+      </main>
+    );
+  }
+
   if (entryStage === "tvl-sample") {
     const sample = {
       ...sharedTvl,
@@ -1693,16 +1717,23 @@ export default function Home() {
     return (
       <main className="readonly-screen">
         <div className="readonly-toolbar">
-          <strong>VZOR TŘÍDÍLNÉHO VOLEBNÍHO LISTU · A4</strong>
+          <strong>Digitální verze TVL · A4</strong>
           <button onClick={() => setEntryStage(sampleReturn)}>ZPĚT</button>
         </div>
+        <div className="screen03-preview-help" aria-label="Nápovědy k dílům TVL">
+          {[
+            ["1. POUKÁZKA", "Tento díl zůstává účastníkovi. Osobní údaje jsou pouze v tomto dílu."],
+            ["2. INVESTICE", "Správce připraví návrhy. Účastník je může ohodnotit a odeslat."],
+            ["3. DOKLAD", "Podle shodného kódu a časového razítka lze hledat související záznam."],
+          ].map(([label, help]) => <details key={label}><summary>{label}</summary><p>{help}</p></details>)}
+        </div>
         <div className="preview-scroll">
-          <div className="tvl-paper original-a4" style={tvlLayoutStyle}>
-            <TvlSection kind="voucher" {...sample} onInspect={() => {}} />
+          <div className="tvl-paper original-a4 clean-tvl-preview" style={tvlLayoutStyle}>
+            <TvlSection kind="voucher" {...sample} cleanPreview onInspect={() => {}} />
             <CutLine label="oddělit POUKÁZKU" />
-            <TvlSection kind="investment" {...sample} onInspect={() => {}} />
+            <TvlSection kind="investment" {...sample} cleanPreview onInspect={() => {}} />
             <CutLine label="oddělit INVESTICI" />
-            <TvlSection kind="receipt" {...sample} onInspect={() => {}} />
+            <TvlSection kind="receipt" {...sample} cleanPreview onInspect={() => {}} />
           </div>
         </div>
       </main>
@@ -2400,6 +2431,7 @@ export default function Home() {
             )}
 
             <p className="screen7-guide" aria-live="polite">{editableCopy.screen7Guide}</p>
+            <div className="screen7-period-controls">{workingHeaderFields.value}{workingHeaderFields.week}</div>
 
             <div className="working-paper-wrap">
               <div
@@ -2409,7 +2441,7 @@ export default function Home() {
                   kind="investment"
                   {...sharedTvl}
                   showControls
-                  headerFields={workingHeaderFields}
+                  headerFields={{ variant: workingHeaderFields.variant, value: <span><b>Datum prvního vložení</b><i>{sharedTvl.firstInsertedAt || "—"}</i></span>, week: <span><b>Počet odeslaných kopií</b><i>{sharedTvl.sentCopies}</i></span> }}
                   onBack={() => setEntryStage("variants")}
                   onFinish={openStampedPreview}
                   onInspect={setSelected}

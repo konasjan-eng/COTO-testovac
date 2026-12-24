@@ -46,7 +46,7 @@ test("logo COTO v horní liště vrací na titulní obrázek", async () => {
 
 test("živá pracovní šablona se nesmí znovu přeskočit", async () => {
   const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
-  for (const text of ["Logo aplikace COTO", "Průzkum názorů a řešení", "Hodnota zkušeností správce", "Týden průzkumu pro kódy VL a VT", "Nepoužité řádky označ křížkem", "UKONČIT · VYTVOŘIT ČASOVÉ RAZÍTKO"]) assert.match(page, new RegExp(text));
+  for (const text of ["Logo aplikace COTO", "Průzkum názorů a řešení", "Kód použité varianty COTO", "Datum prvního vložení", "Počet odeslaných kopií", "Týden průzkumu pro kódy VL a VT", "Nepoužité řádky označ křížkem", "UKONČIT · VYTVOŘIT ČASOVÉ RAZÍTKO"]) assert.match(page, new RegExp(text));
 });
 
 test("celý TVL zachovává identifikátor B, osobní okno D a jednu A4", async () => {
@@ -252,7 +252,7 @@ test("horní nabídky nepřekrývá duplicitní nápověda a týdnů jsou čtyř
   const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
   const printCss = await readFile(new URL("../app/print-a4-2026-10-04.css", import.meta.url), "utf8");
   assert.match(page, /weeks\.slice\(0, 4\)\.map/);
-  assert.match(page, /headerFields=\{workingHeaderFields\}/);
+  assert.match(page, /headerFields=\{\{ variant: workingHeaderFields\.variant/);
   assert.match(page, /data-help=\{editableCopy\.surveyWeekHelp\}/);
   assert.match(page, /publicLabel\(editableCopy\.managerExperienceLabel\)/);
   assert.match(printCss, /grid-template-columns: repeat\(3, minmax\(0, 1fr\)\) !important/);
@@ -272,7 +272,7 @@ test("tisk správce čísluje každý TVL a zvýrazňuje časové razítko", asy
 test("hodnota zkušeností má věkové skupiny a v TVL jen číslici", async () => {
   const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
   for (const text of ["20–39 let", "40–59 let", "60–89 let", "V tiskopisu se zobrazí pouze zvolená číslice 1–3"]) assert.match(page, new RegExp(text));
-  assert.match(page, /<b>Hodnota zkušeností správce<\/b>\s*<i>\{surveyValue\}<\/i>/);
+  assert.match(page, /<b>Datum prvního vložení<\/b>/);
   assert.doesNotMatch(page, /<i>\{surveyValue\} \{surveyValue === 1 \? "bod" : "body"\}<\/i>/);
 });
 
@@ -303,3 +303,14 @@ test("společná cesta COTO odděluje čtení, výběr, kopii a potvrzení", asy
   assert.match(page, /writeLocal\(LOCAL_RESULTS, updated\)/);
 });
 
+
+test("obrazovka 03 odděluje originál a čistou digitální verzi", async () => {
+  const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const css = await readFile(new URL("../app/coto-screen03.css", import.meta.url), "utf8");
+  assert.match(page, /Originál 2012/);
+  assert.match(page, /Digitální verze/);
+  assert.match(page, /tvl-original-2012\.pdf/);
+  assert.match(page, /cleanPreview/);
+  assert.match(page, /Problémy, návrhy řešení, nápady a projekty k hodnocení stupnicí 1–9/);
+  assert.match(css, /grid-template-rows: minmax\(0, 1fr\) 22px/);
+});
