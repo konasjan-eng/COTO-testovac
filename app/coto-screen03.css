@@ -1,0 +1,117 @@
+/* Obrazovka 03: dvě stejně velká tlačítka vedle loga. */
+.purpose-panel .role-heading {
+  display: flex !important;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.purpose-panel .role-heading .entry-mini-logo {
+  width: 118px !important;
+  height: 92px !important;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+.screen03-tvl-buttons {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 4px;
+  width: 118px;
+  height: 92px;
+  flex: 0 0 auto;
+}
+.screen03-tvl-buttons button {
+  min-width: 0;
+  padding: 3px 5px !important;
+  border: 2px solid #d4af37;
+  border-radius: 9px;
+  background: #fffdf6;
+  color: #17613c;
+  font: 700 13px/1.15 Arial, sans-serif !important;
+  cursor: pointer;
+}
+.screen03-tvl-buttons button:focus-visible {
+  outline: 3px solid #17613c;
+  outline-offset: 2px;
+}
+.original-tvl-view object {
+  display: block;
+  width: min(100%, 950px);
+  height: 82vh;
+  margin: 0 auto;
+  border: 1px solid #c9c2a8;
+  background: white;
+}
+.readonly-toolbar a {
+  color: #17613c;
+  font-weight: 700;
+}
+/* Pouze čistý náhled na obrazovce 03, tisk a pracovní list zůstávají beze změny. */
+.tvl-paper.clean-tvl-preview {
+  width: min(900px, calc(100vw - 28px)) !important;
+  max-width: none !important;
+  aspect-ratio: 210 / 297;
+  height: auto !important;
+  padding: 12px !important;
+  display: grid !important;
+  grid-template-rows: minmax(0, 1fr) 22px minmax(0, 1fr) 22px minmax(0, 1fr) !important;
+  gap: 0;
+  box-sizing: border-box;
+}
+.clean-tvl-preview > .tvl-section {
+  display: flex !important;
+  flex-direction: column;
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden;
+  padding: 0 3px !important;
+}
+.clean-tvl-preview > .cut {
+  display: grid !important;
+  height: 22px !important;
+  min-height: 22px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  align-items: center;
+}
+.clean-tvl-preview .tvl-columns {
+  flex: 1 1 auto !important;
+  min-height: 0;
+  height: auto !important;
+  align-items: start;
+}
+.clean-tvl-preview .tvl-topline {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr) !important;
+  gap: 5px;
+  white-space: normal;
+  margin-bottom: 6px;
+}
+.clean-tvl-preview .tvl-topline > span {
+  display: grid;
+  gap: 3px;
+  align-content: start;
+}
+.clean-tvl-preview .tvl-topline .validity { grid-column: auto !important; }
+.clean-tvl-preview .tvl-topline i { margin: 0; min-width: 0; }
+.clean-tvl-preview .project-columns span {
+  font: 700 10px/1.15 Georgia, serif;
+  white-space: normal;
+}
+.clean-tvl-preview .project-row { cursor: default; }
+.screen7-period-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: start;
+  margin: 0 0 12px;
+}
+@media (max-width: 620px) {
+  .tvl-paper.clean-tvl-preview { min-width: 580px; }
+  .clean-tvl-preview .tvl-topline h2 { font-size: 15px; }
+  .clean-tvl-preview .tvl-topline b { font-size: 7px; }
+}
+
+.screen03-preview-help { width: min(900px, calc(100vw - 28px)); margin: 8px auto; display: grid; gap: 4px; }
+.screen03-preview-help details { font: 16px/1.4 Arial, sans-serif; color: #23382b; }
+.screen03-preview-help summary { cursor: pointer; font-weight: 700; }
+.screen03-preview-help p { margin: 4px 0 8px 18px; }
