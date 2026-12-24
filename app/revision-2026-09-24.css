@@ -1380,3 +1380,46 @@ button.survey-copy-count:focus-visible {
 .role-summary p + p {
   margin-top: 0.8em;
 }
+
+/* COTO – 22. 12. 2026: společné obrazovky a nápovědy. */
+.role-buttons .role-hover-help::after { opacity: 0; visibility: hidden; }
+@media (hover: hover) and (pointer: fine) {
+  .role-buttons .role-hover-help[data-show-help="true"]:hover::after { opacity: 1; visibility: visible; }
+}
+.role-buttons .role-hover-help:focus-visible::after { opacity: 1; visibility: visible; }
+.role-buttons .role-hover-help:focus:not(:focus-visible):not(:hover)::after { opacity: 0; visibility: hidden; }
+.role-heading .tvl-acronym { height: auto; display: grid; gap: 1px; padding: 8px 14px; text-align: left; }
+.tvl-acronym > span { display: grid; grid-template-columns: 35px 1fr; align-items: center; gap: 5px; line-height: 1; }
+.tvl-acronym b { font-size: 30px; }
+.tvl-acronym small { font-size: 13px; font-weight: 500; }
+.tvl-acronym > small { text-align: center; margin-top: 4px; }
+.directory-panel { width: min(960px, 100%); display: grid; gap: 12px; }
+.directory-manager, .directory-result > button { display: grid; width: 100%; gap: 6px; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.directory-result { border: 1px solid #c0c9bd; border-radius: 8px; overflow: hidden; }
+.directory-result > button { background: #dce8df; color: #173a28; padding: 12px; border: 0; border-radius: 0; }
+.directory-result > button > strong { padding: 8px 12px 8px 20px; background: #eff5ef; }
+.directory-personal-result { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 16px; background: #fffdf6; color: #173a28; overflow-wrap: anywhere; }
+.directory-search { display: grid; gap: 8px; grid-template-columns: 1fr auto; align-items: end; }
+.directory-search label { display: grid; gap: 6px; }
+.directory-search input { min-width: 0; width: 100%; }
+.participant-final .readonly-toolbar { flex-wrap: wrap; }
+@media (max-width: 720px) {
+  .coto-directory { padding: 12px; }
+  .directory-panel { padding: 14px; min-width: 0; }
+  .directory-panel button, .participant-final button { min-height: 44px; }
+  .directory-search { grid-template-columns: 1fr; }
+  .directory-result > button { font-size: 14px; }
+  .participant-final .preview-scroll { overflow-x: auto; }
+}
+@media print {
+ .participant-final > .prototype-warning, .participant-final > .preview-scroll, .participant-final > .readonly-toolbar { display: none !important; }
+}
+
+
+.mobile-role-help { display: none; }
+@media (hover: none), (pointer: coarse) { .mobile-role-help { display: block; } }
+
+.tour-step { background: #fff8df; border: 1px solid #d4af37; border-radius: 12px; padding: 18px; animation: tour-in .35s ease-out; }
+@keyframes tour-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .tour-step { animation: none; } }
+@media (max-width: 720px) { .live-screen-editor { display: none !important; } .with-live-editor { padding-bottom: 65px !important; } .with-live-editor .preview-overlay { bottom: 0 !important; } }

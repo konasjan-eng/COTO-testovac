@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode, type KeyboardEvent } from "react";
 
 type Project = { title: string; detail: string; unused: boolean };
 type SectionKind = "voucher" | "investment" | "receipt";
@@ -15,7 +15,11 @@ type EntryStage =
   | "dashboard"
   | "readonly"
   | "copy-source"
-  | "tvl-sample";
+  | "tvl-sample"
+  | "manager-list"
+  | "manager-rows"
+  | "participant-preview"
+  | "tour";
 type VariantCode = "PN" | "VL" | "PP" | "VT";
 type ConfirmedSurvey = {
   title: string;
@@ -26,7 +30,26 @@ type ConfirmedSurvey = {
   validFrom: string;
   validTo: string;
   activationStamp: string;
+  managerId?: string;
+  managerName?: string;
+  maskedAccount?: string;
+  order?: number;
+  rootTopic?: string;
 };
+type ResultRow = { topic: string; personalCode: string; stamp: string; score: number };
+const LOCAL_DIRECTORY = "coto-local-directory-v1";
+const LOCAL_RESULTS = "coto-local-results-v1";
+const LOCAL_COPY_LIMIT = "coto-local-copy-limit-v1";
+const maskValue = (value: string) => value.length > 4 ? "••••" + value.slice(-4) : "••••";
+const topicKey = (survey: ConfirmedSurvey, index: number) => survey.rootTopic || survey.code + ":" + index;
+function readLocal<T>(key: string, fallback: T): T {
+  try { const raw = window.localStorage.getItem(key); return raw ? JSON.parse(raw) as T : fallback; }
+  catch { return fallback; }
+}
+function writeLocal(key: string, value: unknown): boolean {
+  try { window.localStorage.setItem(key, JSON.stringify(value)); return true; }
+  catch { return false; }
+}
 type PersonalData = {
   name: string;
   street: string;
@@ -151,6 +174,7 @@ const defaultVoucherHelp =
 type EditableCopy = {
   roleSummary: string;
   managerChoice: string;
+  managerHelp: string;
   participantChoice: string;
   participantHelp: string;
   aresHeading: string;
@@ -181,6 +205,7 @@ Kopírováním dobrých návrhů roste i tlak na řešení v příslušné oblas
 ÚČASTNÍKŮM postačí pro vyzkoušení aplikace COTO otevření v mobilu nebo v počítači.
 Zobrazení tří šablon TVL je nabídkou pro vyzkoušení.
 Někomu k aktivitě pomůže český přístup k jazyku – je o tom, jak „lomítko“ mění ovce na berany…`,
+  managerHelp: "Jako správce založíš průzkum, vyplníš živou šablonu a po kontrole ji uzamkneš.",
   managerChoice: "IČO v systému ARES a samostatný Účet na propagaci ti potvrdí schopnost nabízet řešení otázek a potřebných projektů.",
   participantChoice: "Vyber v seznamu správce a průzkumy vhodné pro tvou podporu.",
   participantHelp: "Řešení podpoříš odesláním svého hodnocení. Poslat přátelům odkaz na šikovné projekty tě asi napadne. Velikost podpory stejného průzkumu donutí správce jednat – a také mu umožní vhodná řešení realizovat s doložitelnou podporou fyzických účastníků průzkumu. Anonymizér v trojici šablon listu TVL řeší vše… tvl… neke…",
@@ -405,6 +430,7 @@ function LiveScreenEditor({
     4: [
       ["roleSummary", "Žluté úvodní pole"],
       ["managerChoice", "Text v poli SPRÁVCE"],
+      ["managerHelp", "Žlutá nápověda správce"],
       ["participantChoice", "Text v poli ÚČASTNÍK"],
       ["participantHelp", "Žlutá nápověda účastníka"],
       ["managerListLabel", "Nadpis seznamu správců"],
@@ -572,6 +598,7 @@ function TvlSection({
   showWindowGuides = false,
   codeVisible = true,
   showControls,
+  headerFields,
   onBack,
   onFinish,
   onInspect,
@@ -601,6 +628,7 @@ function TvlSection({
   showWindowGuides?: boolean;
   codeVisible?: boolean;
   showControls?: boolean;
+  headerFields?: { variant: ReactNode; value: ReactNode; week: ReactNode };
   onBack?: () => void;
   onFinish?: () => void;
   onInspect: (index: number) => void;
@@ -618,20 +646,20 @@ function TvlSection({
   return (
     <section className={"tvl-section " + kind} aria-label={labels[kind]}>
       <div className="tvl-topline">
-        <span>
+        {headerFields?.variant ?? <span>
           <b>{sheetNumber ? `Kód TVL č. ${String(sheetNumber).padStart(3, "0")}` : "Kód varianty COTO"}</b>
           <i>{codeVisible ? `${variant}001` : "—"}</i>
-        </span>
+        </span>}
         <h2><em>{numbers[kind]}</em> {labels[kind]}</h2>
-        <span>
+        {headerFields?.value ?? <span>
           <b>Hodnota zkušeností správce</b>
           <i>{surveyValue}</i>
-        </span>
-        <span className="validity">
+        </span>}
+        {headerFields?.week ?? <span className="validity">
           <b>Týden platnosti listu</b>
           <i>{validFrom}</i>
           <i>{validTo}</i>
-        </span>
+        </span>}
       </div>
 
       <div className="tvl-columns">
@@ -828,6 +856,18 @@ export default function Home() {
   const [preview, setPreview] = useState(false);
   const [locked, setLocked] = useState(false);
   const [live, setLive] = useState<ConfirmedSurvey[]>([]);
+  const [tourStep, setTourStep] = useState(0);
+  const [roleHelp, setRoleHelp] = useState<"manager" | "participant" | null>(null);
+  const [sampleReturn, setSampleReturn] = useState<EntryStage>("roles");
+  const [directoryReturn, setDirectoryReturn] = useState<EntryStage>("roles");
+  const [directoryManager, setDirectoryManager] = useState("");
+  const [sourceReturn, setSourceReturn] = useState<EntryStage>("manager-rows");
+  const [sourceTopic, setSourceTopic] = useState<number | null>(null);
+  const [rootTopic, setRootTopic] = useState("");
+  const [sourceManager, setSourceManager] = useState("");
+  const [sourcePeriod, setSourcePeriod] = useState({ from: "", to: "", period: "" });
+  const [resultRows, setResultRows] = useState<ResultRow[]>([]);
+  const [draftSuffix, setDraftSuffix] = useState("COTO001");
   const [copySource, setCopySource] = useState<ConfirmedSurvey | null>(null);
   const [participantTvlCode, setParticipantTvlCode] = useState("");
   const [participantOpen, setParticipantOpen] = useState(false);
@@ -876,6 +916,8 @@ export default function Home() {
 
   useEffect(() => {
     const restoreSavedWork = window.setTimeout(() => {
+      setLive(readLocal<ConfirmedSurvey[]>(LOCAL_DIRECTORY, []));
+      setResultRows(readLocal<ResultRow[]>(LOCAL_RESULTS, []));
       try {
         const savedCopy = window.localStorage.getItem(SCREEN_COPY_STORAGE_KEY);
         if (savedCopy) {
@@ -1093,8 +1135,8 @@ export default function Home() {
 
   const code = useMemo(() => {
     const datePart = start.replaceAll("-", "").padEnd(8, "0").slice(0, 8);
-    return variant + datePart + "COTO001";
-  }, [start, variant]);
+    return variant + datePart + draftSuffix;
+  }, [start, variant, draftSuffix]);
 
   const updateProject = (index: number, patch: Partial<Project>) => {
     setProjects((items) =>
@@ -1136,12 +1178,20 @@ export default function Home() {
         return;
       }
       setCopySource(source);
+      setSourceReturn("variants");
+      setSourceTopic(null);
       setFormError("");
       setEntryStage("copy-source");
       return;
     }
     setVariationSourceCode("");
     setVariationCopyStamp("");
+    setRootTopic("");
+    setLocked(false);
+    setPreview(false);
+    setActivationStamp("");
+    setProjects(initialProjects.map(project => ({ ...project })));
+    setDraftSuffix(crypto.randomUUID().replaceAll("-", "").slice(0, 7).toUpperCase());
     setVariant(nextVariant);
     setHoveredVariant(nextVariant);
     setScreen7CodeChosen(copySurveyMode);
@@ -1156,6 +1206,16 @@ export default function Home() {
     const project = source.projects[index];
     if (!project || project.unused || !project.title.trim()) return;
     const now = new Date();
+    const topic = topicKey(source, index);
+    if (role === "participant") {
+      const limits = readLocal<Record<string, number>>(LOCAL_COPY_LIMIT, {});
+      if ((limits[topic] || 0) >= 2) { setFormError("Třetí pokus o zvětšení množiny tohoto projektu není povolen (omezení tohoto prohlížeče)."); return; }
+      if (!writeLocal(LOCAL_COPY_LIMIT, { ...limits, [topic]: (limits[topic] || 0) + 1 })) { setFormError("Nelze uložit místní kontrolu opakování. Kopie nevznikla."); return; }
+    }
+    setRootTopic(topic);
+    setSourceManager(source.managerName || "Správce průzkumu");
+    setSourcePeriod({ from: source.validFrom, to: source.validTo, period: source.period });
+    setDraftSuffix(crypto.randomUUID().replaceAll("-", "").slice(0, 7).toUpperCase());
     setProjects([{ ...project }, ...initialProjects.slice(1).map((row) => ({ ...row, unused: true }))]);
     setVariant(source.variant);
     setCopiedSurveyCode(source.code);
@@ -1172,7 +1232,7 @@ export default function Home() {
     setActivationStamp("");
     setScreen7CodeChosen(true);
     setExperienceChosen(false);
-    setWeekChosen(false);
+    setWeekChosen(role === "participant");
     setFormError("");
     if (role === "participant") {
       const suffix = crypto.randomUUID().replaceAll("-", "").slice(0, 7).toUpperCase();
@@ -1266,10 +1326,15 @@ export default function Home() {
   const confirm = () => {
     setPreview(false);
     setLocked(true);
-    setLive((current) => [
-      ...current.filter((item) => item.code !== code),
-      { title, period: validity.period, code, variant, projects, validFrom: validity.from, validTo: validity.to, activationStamp },
-    ]);
+    const current = readLocal<ConfirmedSurvey[]>(LOCAL_DIRECTORY, live);
+    const order = Math.max(0, ...current.filter(item => item.managerId === ico && item.variant === variant).map(item => item.order || 0)) + 1;
+    const updated = [...current.filter(item => item.code !== code), {
+      title, period: validity.period, code, variant, projects, validFrom: validity.from, validTo: validity.to,
+      activationStamp, managerId: ico, managerName: verifiedManagerName || organiser.split(" · IČO")[0],
+      maskedAccount: maskValue(account), order, rootTopic: rootTopic || undefined,
+    }];
+    if (!writeLocal(LOCAL_DIRECTORY, updated)) { setFormError("Místní uložení průzkumu selhalo."); setPreview(true); return; }
+    setLive(updated);
     if (copySurveyMode && copiedSurveyCode.trim()) {
       const sourceCode = copiedSurveyCode.trim().toUpperCase();
       setWholeSurveyCopyCounts((current) => ({
@@ -1283,7 +1348,9 @@ export default function Home() {
     }
     setCopySurveyMode(false);
     setCopiedSurveyCode("");
-    setEntryStage("dashboard");
+    setRole("participant");
+    setDirectoryReturn("roles");
+    setEntryStage("manager-list");
   };
 
   const sendOpinion = () => {
@@ -1291,12 +1358,23 @@ export default function Home() {
       window.alert("Přiděl každému použitému návrhu hodnocení od 1 do 9 bodů.");
       return;
     }
+    if (!rootTopic || !participantTvlCode || receipt) return;
     const stamp = new Date();
+    const personalCode = participantCode + participantSymbols.join("");
+    const current = readLocal<ResultRow[]>(LOCAL_RESULTS, resultRows);
+    if (current.some(item => item.personalCode === personalCode)) { setFormError("Tento TVL už je uložen."); return; }
+    const updated = [...current, { topic: rootTopic, personalCode, stamp: stamp.toISOString(), score: scores.reduce((sum, n) => sum + n, 0) }];
+    if (!writeLocal(LOCAL_RESULTS, updated)) { setFormError("Místní uložení selhalo. Zkus to znovu."); return; }
+    setResultRows(updated);
     setReceipt(
       participantCode + participantSymbols.join("") + "-" + stamp.getTime().toString(36).toUpperCase() + " · " +
       stamp.toLocaleString("cs-CZ", { fractionalSecondDigits: 3 }),
     );
     setShowAccountResults(true);
+    setPersonal(emptyPersonal);
+    setDirectoryReturn("roles");
+    setEntryStage("manager-list");
+    setParticipantOpen(false);
   };
 
   const copySelectedProjects = () => {
@@ -1318,15 +1396,110 @@ export default function Home() {
   };
 
   const participantCode = role === "participant" && participantTvlCode ? participantTvlCode : code;
+  const workingHeaderFields = {
+    variant: (
+      <div className="field-selector manager-help" data-help={editableCopy.surveyChoiceHelp}>
+        <small aria-live="polite">{publicLabel(editableCopy.surveyChoiceLabel)}</small>
+        <button
+          disabled={locked || copySurveyMode}
+          onClick={() => setSelectorOpen(selectorOpen === "variant" ? null : "variant")}
+          aria-expanded={selectorOpen === "variant"}
+        >
+          <b>{screen7CodeChosen ? `${variant}001` : "\u00a0"}</b>
+          <span>{screen7CodeChosen ? chosenVariant.name : "\u00a0"}</span>
+          <em>▾</em>
+        </button>
+        {selectorOpen === "variant" && (
+          <div className="selector-menu" role="listbox">
+              <p className="header-field-help">{editableCopy.surveyChoiceHelp}</p>
+            {variantOptions.map((option) => (
+              <button
+                key={option.code}
+                className={screen7CodeChosen && variant === option.code ? "chosen" : ""}
+                onClick={() => chooseVariant(option.code)}
+              >
+                <b>{option.code}001</b>
+                <span>{option.name}<small>{option.description}</small></span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    ),
+    value: (
+      <div className="field-selector manager-help value-selector" data-help={editableCopy.managerExperienceHelp}>
+        <small aria-live="polite">{publicLabel(editableCopy.managerExperienceLabel)}</small>
+        <button
+          disabled={locked || !screen7CodeChosen}
+          onClick={() => setSelectorOpen(selectorOpen === "value" ? null : "value")}
+          aria-expanded={selectorOpen === "value"}
+        >
+          <b>{experienceChosen ? surveyValue : "\u00a0"}</b>
+          <span>{experienceChosen
+            ? surveyValue === 1 ? "20–39 let" : surveyValue === 2 ? "40–59 let" : "60–89 let"
+            : "\u00a0"}</span>
+          <em>▾</em>
+        </button>
+        {selectorOpen === "value" && (
+          <div className="selector-menu value-menu" role="listbox">
+              <p className="header-field-help">{editableCopy.managerExperienceHelp}</p>
+            {[
+              { value: 1, age: "20–39 let" },
+              { value: 2, age: "40–59 let" },
+              { value: 3, age: "60–89 let" },
+            ].map((option) => (
+              <button
+                key={option.value}
+                className={experienceChosen && surveyValue === option.value ? "chosen" : ""}
+                onClick={() => chooseSurveyValue(option.value)}
+              >
+                <b>{option.value}</b><span>{option.age}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    ),
+    week: (
+      <div className="field-selector manager-help week-selector" data-help={editableCopy.surveyWeekHelp}>
+        <small aria-live="polite">{publicLabel(editableCopy.surveyWeekLabel)}</small>
+        <button
+          disabled={locked || !screen7CodeChosen || !experienceChosen}
+          onClick={() => setSelectorOpen(selectorOpen === "week" ? null : "week")}
+          aria-expanded={selectorOpen === "week"}
+        >
+          <b>{weekChosen ? validity.period : "\u00a0"}</b><em>▾</em>
+        </button>
+        {selectorOpen === "week" && (
+          <div className="selector-menu week-menu" role="listbox">
+              <p className="header-field-help">{editableCopy.surveyWeekHelp}</p>
+            {weeks.slice(0, 4).map((week) => (
+              <button
+                key={week.start}
+                className={
+                  (weekChosen && start === week.start ? "chosen" : "")
+                }
+                onClick={() => chooseWeek(week.start)}
+              >
+                {week.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    ),
+  };
+
+
   const sharedTvl = {
     code: participantCode,
-    organiser,
-    managerLogo,
+    organiser: role === "participant" && participantOpen ? sourceManager : organiser,
+    managerLogo: role === "participant" ? "" : managerLogo,
     variant,
     surveyValue,
     title,
-    validFrom: weekChosen ? validity.from : "",
-    validTo: weekChosen ? validity.to : "",
+    validFrom: role === "participant" && participantOpen ? sourcePeriod.from : weekChosen ? validity.from : "",
+    validTo: role === "participant" && participantOpen ? sourcePeriod.to : weekChosen ? validity.to : "",
     projects,
     participantSymbols,
     personal,
@@ -1364,7 +1537,6 @@ export default function Home() {
         <ScreenBadge current={2} />
         {renderEditor(2)}
         <section className="logo-entry-content" aria-label="Představení COTO">
-        <p className="screen-inline-copy entry-copy" aria-live="polite">{screenCopy[2]}</p>
         <p className="logo-entry-prompt">Klikni na logo a přečti si cíl a filosofii COTO.</p>
         <button
           className="coto-entry-logo coto-entry-logo-image"
@@ -1394,7 +1566,13 @@ export default function Home() {
           >
             ×
           </button>
-          <img className="entry-mini-logo" src="/COTO-testovac/coto-logo-original.png" alt="Logo COTO" />
+          <div className="role-heading">
+            <img className="entry-mini-logo" src="/COTO-testovac/coto-logo-original.png" alt="Logo COTO" />
+            <button type="button" className="role-tvl-button tvl-acronym" onClick={() => { setSampleReturn("purpose"); setEntryStage("tvl-sample"); }} aria-label="Otevřít třídílný volební list">
+              <span><b>T</b><small>Třídílný</small></span><span><b>V</b><small>Volební</small></span><span><b>L</b><small>List</small></span>
+              <small>(.......tvl.......?)</small>
+            </button>
+          </div>
           <div className="purpose-workspace">
             <div className="purpose-copy" aria-label="Výsledný text cíle a filosofie">
               {purposeText.split(/\n\s*\n/).map((paragraph, index) => (
@@ -1406,7 +1584,7 @@ export default function Home() {
           </div>
           <div className="purpose-actions">
             <span>Dokument Projekt COTO</span>
-            <button onClick={() => setEntryStage("roles")}>POKRAČOVAT DO COTO →</button>
+            <button onClick={() => { setRoleHelp(null); setEntryStage("roles"); }}>POKRAČOVAT DO COTO →</button>
           </div>
         </section>
       </main>
@@ -1421,7 +1599,7 @@ export default function Home() {
         <section className="entry-panel role-panel">
           <div className="role-heading">
             <img className="entry-mini-logo" src="/COTO-testovac/coto-logo-original.png" alt="Logo COTO" />
-            <button type="button" className="role-tvl-button" onClick={() => setEntryStage("tvl-sample")} aria-label="Otevřít celý digitální TVL na A4">
+            <button type="button" className="role-tvl-button" onClick={() => { setSampleReturn("roles"); setEntryStage("tvl-sample"); }} aria-label="Otevřít celý digitální TVL na A4">
               TVL
             </button>
           </div>
@@ -1437,38 +1615,62 @@ export default function Home() {
           <h1>Vyber si</h1>
           <div className="role-buttons">
             <button
-              className="manager-help"
-              data-help="Jako správce založíš průzkum, vyplníš živou šablonu a po kontrole ji uzamkneš."
+              className="manager-help role-hover-help"
+              data-show-help={roleHelp === "manager"}
+              onPointerMove={(event) => { if (event.pointerType === "mouse") setRoleHelp("manager"); }}
+              onPointerLeave={() => setRoleHelp(null)}
+              data-help={editableCopy.managerHelp}
               onClick={() => { setRole("manager"); setEntryStage("ares"); }}
             >
               <strong>SPRÁVCE</strong>
               <small aria-live="polite">{editableCopy.managerChoice}</small>
             </button>
             <button
-              className="manager-help"
+              className="manager-help role-hover-help"
+              data-show-help={roleHelp === "participant"}
+              onPointerMove={(event) => { if (event.pointerType === "mouse") setRoleHelp("participant"); }}
+              onPointerLeave={() => setRoleHelp(null)}
               data-help={editableCopy.participantHelp}
-              onClick={() => { setRole("participant"); setEntryStage("app"); }}
+              onClick={() => { setRole("participant"); setDirectoryReturn("roles"); setEntryStage("manager-list"); }}
             >
               <strong>ÚČASTNÍK</strong>
               <small aria-live="polite">{editableCopy.participantChoice}</small>
             </button>
           </div>
+          <details className="mobile-role-help"><summary>Nápověda pro správce a účastníka</summary><p>{editableCopy.managerHelp}</p><p>{editableCopy.participantHelp}</p></details>
           <p>
             Jako správce vytváříš a potvrzuješ průzkum. Jako účastník si vybereš
             správce, otevřeš jeho živou aktivitu a posílíš témata svým TVL.
           </p>
           <section className="role-organiser-list" aria-label={editableCopy.managerListLabel}>
             <strong aria-live="polite">{editableCopy.managerListLabel}</strong>
-            <button onClick={() => { setRole("participant"); setEntryStage("app"); }}>
+            <button onClick={() => { setRole("participant"); setDirectoryReturn("roles"); setEntryStage("manager-list"); }}>
               <span>{organiser}</span>
               <small>{live.length ? `${live.length} živá aktivita` : "zatím bez živé aktivity"}</small>
               <em>→</em>
             </button>
           </section>
-          <button className="muted" onClick={() => setEntryStage("purpose")}>ZPĚT</button>
+          <button onClick={() => { setTourStep(0); setEntryStage("tour"); }}>PROHLÍDKA COTO</button>
+          <button className="muted" onClick={() => { setRoleHelp(null); setEntryStage("purpose"); }}>ZPĚT</button>
         </section>
       </main>
     );
+  }
+
+  if (entryStage === "tour") {
+    const steps = [
+      { title: "Správce nabídne řešení", text: "Ověření IČO v ARES: ••••1234; účet na propagaci: ••••/0800. Kontrola formátu účtu není potvrzení vlastníka." },
+      { title: "Účastník vybere návrh", text: "Otevři správce, přečti si výsledkový řádek a celý TVL. Zvol jeden návrh a použij Kopírovat." },
+      { title: "Přiděl hodnocení 1–9", text: "V náhledu celého TVL zkontroluj shodný kód a časový údaj. Ulož nebo vytiskni svůj TVL." },
+      { title: "Zkontroluj svůj výsledek", text: "POUKÁZKA zůstává u tebe, anonymní kód a hodnocení propojí ostatní díly s výsledkovým řádkem. V této ukázce se údaje ukládají jen v prohlížeči." },
+    ];
+    return <main className="entry-screen coto-directory"><section className="entry-panel directory-panel">
+      <h1>Prohlídka COTO</h1><p>Ukázka · záměrně skryté údaje · krok {tourStep + 1} ze {steps.length}</p>
+      <article className="tour-step" key={tourStep}><h2>{steps[tourStep].title}</h2><p>{steps[tourStep].text}</p></article>
+      <button disabled={tourStep === 0} onClick={() => setTourStep(step => step - 1)}>PŘEDCHOZÍ</button>
+      {tourStep < steps.length - 1 ? <button onClick={() => setTourStep(step => step + 1)}>DALŠÍ</button> : <button onClick={() => setEntryStage("roles")}>DOKONČIT</button>}
+      <button className="muted" onClick={() => setEntryStage("roles")}>ZAVŘÍT PROHLÍDKU</button>
+    </section></main>;
   }
 
   if (entryStage === "tvl-sample") {
@@ -1492,7 +1694,7 @@ export default function Home() {
       <main className="readonly-screen">
         <div className="readonly-toolbar">
           <strong>VZOR TŘÍDÍLNÉHO VOLEBNÍHO LISTU · A4</strong>
-          <button onClick={() => setEntryStage("roles")}>ZPĚT K VÝBĚRU ROLE</button>
+          <button onClick={() => setEntryStage(sampleReturn)}>ZPĚT</button>
         </div>
         <div className="preview-scroll">
           <div className="tvl-paper original-a4" style={tvlLayoutStyle}>
@@ -1590,10 +1792,10 @@ export default function Home() {
               </button>
               <button
                 className="manager-help help-right"
-                data-help="Otevře stejné čtyři varianty a dovolí vložit kód dřívějšího průzkumu."
-                onClick={() => { setCopySurveyMode(true); setEntryStage("variants"); }}
+                data-help="Otevře seznam správců a jejich návrhů. Zvolený návrh převezmeš do svého TVL."
+                onClick={() => { setRole("participant"); setDirectoryReturn("ares"); setEntryStage("manager-list"); }}
               >
-                OTEVŘI VARIANTY A VLOŽ KÓD JINÉHO PRŮZKUMU
+                Otevři seznam správců a vlož kód jiného průzkumu
               </button>
             </>
           )}
@@ -1703,7 +1905,7 @@ export default function Home() {
                   </span>
                   <small>Pořadí použité varianty: {item.variant}1</small>
                   <button onClick={() => setEntryStage("readonly")}>OTEVŘÍT JEN KE ČTENÍ A KOPÍROVÁNÍ</button>
-                  <button onClick={() => { setRole("participant"); setCopySource(item); setEntryStage("copy-source"); }}>
+                  <button onClick={() => { setRole("participant"); setCopySource(item); setSourceReturn("dashboard"); setSourceTopic(null); setEntryStage("copy-source"); }}>
                     OTEVŘÍT JAKO ÚČASTNÍK
                   </button>
                   <button
@@ -1758,23 +1960,97 @@ export default function Home() {
     );
   }
 
+  if (entryStage === "manager-list" || entryStage === "manager-rows") {
+    const managers = Array.from(new Map(live.map(survey => [survey.managerId || survey.managerName || "local", survey])).entries());
+    const selectedSurveys = live.filter(survey => (survey.managerId || survey.managerName || "local") === directoryManager);
+    return (
+      <main className="entry-screen coto-directory">
+        <section className="entry-panel directory-panel">
+          <img className="entry-mini-logo" src="/COTO-testovac/coto-logo-original.png" alt="Logo COTO" />
+          <h1>{entryStage === "manager-list" ? "Seznam správců" : "Výsledkové řádky správce"}</h1>
+          <p className="prototype-warning">Testovací průchod: záznamy jsou pouze v tomto prohlížeči, nikoli ve společné databázi.</p>
+          {receipt && <p role="status">TVL zkušebně uložen. Kontrolní kód: {receipt}</p>}
+          {entryStage === "manager-list" ? <>
+            <form className="directory-search" onSubmit={(event) => { event.preventDefault(); const match = live.find(item => item.code === copiedSurveyCode.trim().toUpperCase()); if (!match) { setFormError("Kód nebyl v místním seznamu nalezen."); return; } setDirectoryManager(match.managerId || match.managerName || "local"); setCopySource(match); setSourceTopic(null); setSourceReturn("manager-rows"); setFormError(""); setEntryStage("copy-source"); }}><label>Kód jiného průzkumu<input value={copiedSurveyCode} onChange={(event) => { setCopiedSurveyCode(event.target.value); setFormError(""); }} /></label><button type="submit">OTEVŘÍT TVL</button></form>{formError && <p role="alert" className="form-error">{formError}</p>}
+            {managers.length === 0 && <p>Zatím zde není potvrzený návrh. Správce ho nejprve vytvoří a uzamkne.</p>}
+            {managers.map(([id, survey]) => <button className="directory-manager" key={id} onClick={() => { setDirectoryManager(id); setEntryStage("manager-rows"); }}>
+              <b>{survey.managerName || "Správce průzkumu"}</b>
+              <small>IČO {maskValue(survey.managerId || "")} · Účet {survey.maskedAccount || "••••"}</small>
+              <span>{live.filter(item => (item.managerId || item.managerName || "local") === id).length} TVL →</span>
+            </button>)}
+            <button className="muted" onClick={() => { if (directoryReturn === "ares") setRole("manager"); setFormError(""); setEntryStage(directoryReturn); }}>ZPĚT</button>
+            {directoryReturn === "roles" && <button onClick={() => { setRole("manager"); setEntryStage("ares"); }}>ZALOŽIT NOVÝ PRŮZKUM</button>}
+          </> : <>
+            <h2>{selectedSurveys[0]?.managerName || "Správce průzkumu"}</h2>
+            {selectedSurveys.flatMap(survey => survey.projects.map((project, index) => {
+              if (project.unused) return null;
+              const records = resultRows.filter(row => row.topic === topicKey(survey, index));
+              const last = records[records.length - 1];
+              return <article className="directory-result" key={survey.code + ":" + index}>
+                <button onClick={() => { setCopySource(survey); setSourceTopic(index); setSourceReturn("manager-rows"); setFormError(""); setEntryStage("copy-source"); }}>
+                  <span>{survey.activationStamp} · {survey.variant}{survey.order || 1} · {survey.code}</span>
+                  <span>Poslední vložení: {last ? new Date(last.stamp).toLocaleString("cs-CZ") : survey.activationStamp} · Kopírováno {records.length}× · Součet {records.reduce((sum, row) => sum + row.score, 0)}</span>
+                  <strong>{project.title}</strong>
+                </button>
+                {records.map(row => <div className="directory-personal-result" key={row.personalCode}><code>{row.personalCode}</code><span>{new Date(row.stamp).toLocaleString("cs-CZ")} · {row.score} bodů</span></div>)}
+              </article>;
+            }))}
+            <button className="muted" onClick={() => setEntryStage("manager-list")}>ZPĚT NA SEZNAM SPRÁVCŮ</button>
+          </>}
+        </section>
+      </main>
+    );
+  }
+
+  if (entryStage === "participant-preview") {
+    const participantPreview = { ...sharedTvl, participantScores: scores, codeVisible: true };
+    return (
+      <main className="readonly-screen participant-final">
+        <div className="readonly-toolbar"><strong>TVŮJ CELÝ TVL · {activationStamp}</strong>
+          <button onClick={() => { setActivationStamp(""); setLocked(false); setEntryStage("app"); }}>ZPĚT K OPRAVÁM</button>
+          <button onClick={() => window.print()}>ULOŽIT JAKO PDF / VYTISKNOUT</button>
+          <button onClick={sendOpinion}>ODESÍLÁM (ZKUŠEBNĚ)</button>
+        </div>
+        <p className="prototype-warning">POUKÁZKA zůstává u tebe. Zkušebně se uloží pouze anonymní výsledkový řádek, bez okna D. Tiskový dialog umožní uložit PDF.</p>
+        {formError && <p role="alert" className="form-error">{formError}</p>}
+        <div className="preview-scroll"><div className="tvl-paper original-a4" style={tvlLayoutStyle}>
+          <TvlSection kind="voucher" {...participantPreview} onInspect={() => {}} />
+          <CutLine label="oddělit POUKÁZKU" />
+          <TvlSection kind="investment" {...participantPreview} onInspect={() => {}} />
+          <CutLine label="oddělit INVESTICI" />
+          <TvlSection kind="receipt" {...participantPreview} onInspect={() => {}} />
+        </div></div>
+        <div className="print-batch" aria-hidden="true"><div className="tvl-paper printed-sheet original-a4" style={tvlLayoutStyle}>
+          <TvlSection kind="voucher" {...participantPreview} onInspect={() => {}} />
+          <CutLine label="oddělit POUKÁZKU" />
+          <TvlSection kind="investment" {...participantPreview} onInspect={() => {}} />
+          <CutLine label="oddělit INVESTICI" />
+          <TvlSection kind="receipt" {...participantPreview} onInspect={() => {}} />
+        </div></div>
+      </main>
+    );
+  }
+
   if (entryStage === "copy-source" && copySource) {
     const sourceTvl = {
       ...sharedTvl,
       ...copySource,
+      code: copySource.code,
+      organiser: copySource.managerName || "Správce průzkumu",
+      managerLogo: "",
       personal: undefined,
       participantSymbols: ["", "", "", ""],
       variationSourceCode: undefined,
       variationCopyStamp: undefined,
       codeVisible: true,
     };
-    const copyProject = (index: number) => copyOneProject(copySource, index);
+    const copyProject = (index: number) => { setSourceTopic(index); setFormError(""); };
     return (
       <main className="readonly-screen">
         <ScreenBadge current={8} />
         <div className="readonly-toolbar">
           <strong>CELÝ TVL KE ČTENÍ</strong>
-          <button onClick={() => { setCopySource(null); setEntryStage(role === "participant" ? "app" : "variants"); }}>ZPĚT</button>
+          <button onClick={() => { setCopySource(null); setEntryStage(sourceReturn); }}>ZAVŘÍT</button>
         </div>
         <section className="copy-topics-panel">
           <h2>Převzít jeden návrh do nového TVL</h2>
@@ -1792,10 +2068,11 @@ export default function Home() {
             <article key={index}>
               <h3>{project.title}</h3>
               <p>{project.detail}</p>
-              <button onClick={() => copyProject(index)}>PŘEVZÍT DO NOVÉHO TVL</button>
+              <button onClick={() => copyProject(index)}>{sourceTopic === index ? "Vybráno" : "VYBRAT NÁVRH"}</button>
             </article>
           ))}
         </section>
+        <section className="copy-topics-panel"><p>{sourceTopic !== null ? copySource.projects[sourceTopic]?.title : "Vyber návrh"}</p>{formError && <p role="alert" className="form-error">{formError}</p>}<button onClick={() => { setCopySource(null); setEntryStage(sourceReturn); }}>ZAVŘÍT</button><button disabled={sourceTopic === null} onClick={() => { if (sourceTopic !== null) copyOneProject(copySource, sourceTopic); }}>KOPÍROVAT</button></section>
       </main>
     );
   }
@@ -1924,8 +2201,8 @@ export default function Home() {
           <span>{chosenVariant.name + " · " + variant}</span>
         </div>
         <div className="role-switch" aria-label="Volba role">
-          <button className={role === "manager" ? "active" : ""} onClick={() => setRole("manager")}>Správce</button>
-          <button className={role === "participant" ? "active" : ""} onClick={() => setRole("participant")}>Účastník</button>
+          <button className={role === "manager" ? "active" : ""} onClick={() => { if (role !== "manager") { setRole("manager"); setEntryStage("ares"); } }}>Správce</button>
+          <button className={role === "participant" ? "active" : ""} onClick={() => { if (role !== "participant") { setRole("participant"); setDirectoryReturn("roles"); setEntryStage("manager-list"); } }}>Účastník</button>
         </div>
         <div className="topbar-actions">
           <button className="share-live-link" onClick={shareLiveApp}>🌐 COTO – ŽIVÁ APLIKACE</button>
@@ -1959,7 +2236,7 @@ export default function Home() {
               </div>
               {live.map((survey) => (
                 <p key={survey.code}>
-                  <button onClick={() => { setCopySource(survey); setEntryStage("copy-source"); }}>
+                  <button onClick={() => { setCopySource(survey); setSourceReturn("app"); setSourceTopic(null); setEntryStage("copy-source"); }}>
                     Otevřít TVL ke čtení · {survey.title} · {survey.code}
                   </button>
                 </p>
@@ -1983,7 +2260,7 @@ export default function Home() {
                   </div>
                   {participantTvlCode && <p>Původní průzkum: {variationSourceCode}</p>}
                   <div className="participant-period-row">
-                    <p className="participant-period">Živý týden: {validity.period}</p>
+                    <p className="participant-period">Živý týden: {sourcePeriod.period || validity.period}</p>
                     <strong className="survey-copy-count manager-help" data-help={editableCopy.copyCountHelp}>
                       Kopírováno {wholeSurveyCopyCounts[code] || 0}×
                     </strong>
@@ -2066,8 +2343,13 @@ export default function Home() {
                     ))}
                   </div>
 
+                  {formError && <p role="alert" className="form-error">{formError}</p>}
+                  <button className="muted" onClick={() => setEntryStage("manager-list")}>ZPĚT NA SEZNAM SPRÁVCŮ</button>
                   {!receipt ? (
-                    <button className="send-opinion" onClick={sendOpinion}>ODESLAT TVL A VYTVOŘIT ČASOVÉ RAZÍTKO</button>
+                    <button className="send-opinion" onClick={() => {
+                      if (projects.some((project, index) => !project.unused && (scores[index] < 1 || scores[index] > 9))) { setFormError("Přiděl návrhu hodnocení od 1 do 9."); return; }
+                      setFormError(""); setActivationStamp(new Date().toLocaleString("cs-CZ", { fractionalSecondDigits: 3 })); setLocked(true); setEntryStage("participant-preview");
+                    }}>NÁHLED CELÉHO TVL A ČASOVÉ RAZÍTKO</button>
                   ) : (
                     <div className="participant-receipt">
                       <p className="eyebrow">OSOBNÍ KONTROLNÍ KÓD</p>
@@ -2109,95 +2391,6 @@ export default function Home() {
         <>
           <section className="live-workbench">
             <img className="screen7-logo" src="/COTO-testovac/coto-logo-original.png" alt="Logo aplikace COTO" />
-            <div className="live-selector-row">
-              <div className="field-selector">
-                <small aria-live="polite">{publicLabel(editableCopy.surveyChoiceLabel)}</small>
-                <button
-                  disabled={locked || copySurveyMode}
-                  onClick={() => setSelectorOpen(selectorOpen === "variant" ? null : "variant")}
-                  aria-expanded={selectorOpen === "variant"}
-                >
-                  <b>{screen7CodeChosen ? `${variant}001` : "\u00a0"}</b>
-                  <span>{screen7CodeChosen ? chosenVariant.name : "\u00a0"}</span>
-                  <em>▾</em>
-                </button>
-                {selectorOpen === "variant" && (
-                  <div className="selector-menu" role="listbox">
-                    {variantOptions.map((option) => (
-                      <button
-                        key={option.code}
-                        className={screen7CodeChosen && variant === option.code ? "chosen" : ""}
-                        onClick={() => chooseVariant(option.code)}
-                      >
-                        <b>{option.code}001</b>
-                        <span>{option.name}<small>{option.description}</small></span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="field-selector value-selector">
-                <small aria-live="polite">{publicLabel(editableCopy.managerExperienceLabel)}</small>
-                <button
-                  disabled={locked || !screen7CodeChosen}
-                  onClick={() => setSelectorOpen(selectorOpen === "value" ? null : "value")}
-                  aria-expanded={selectorOpen === "value"}
-                >
-                  <b>{experienceChosen ? surveyValue : "\u00a0"}</b>
-                  <span>{experienceChosen
-                    ? surveyValue === 1 ? "20–39 let" : surveyValue === 2 ? "40–59 let" : "60–89 let"
-                    : "\u00a0"}</span>
-                  <em>▾</em>
-                </button>
-                {selectorOpen === "value" && (
-                  <div className="selector-menu value-menu" role="listbox">
-                    {[
-                      { value: 1, age: "20–39 let" },
-                      { value: 2, age: "40–59 let" },
-                      { value: 3, age: "60–89 let" },
-                    ].map((option) => (
-                      <button
-                        key={option.value}
-                        className={experienceChosen && surveyValue === option.value ? "chosen" : ""}
-                        onClick={() => chooseSurveyValue(option.value)}
-                      >
-                        <b>{option.value}</b><span>{option.age}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="field-selector week-selector">
-                <small aria-live="polite">{publicLabel(editableCopy.surveyWeekLabel)}</small>
-                <button
-                  disabled={locked || !screen7CodeChosen || !experienceChosen}
-                  onClick={() => setSelectorOpen(selectorOpen === "week" ? null : "week")}
-                  aria-expanded={selectorOpen === "week"}
-                >
-                  <b>{weekChosen ? validity.period : "\u00a0"}</b><em>▾</em>
-                </button>
-                {selectorOpen === "week" && (
-                  <div className="selector-menu week-menu" role="listbox">
-                    {weeks.slice(0, 4).map((week) => (
-                      <button
-                        key={week.start}
-                        className={
-                          "manager-help week-option-help " +
-                          (weekChosen && start === week.start ? "chosen" : "")
-                        }
-                        data-help={editableCopy.surveyWeekHelp}
-                        onClick={() => chooseWeek(week.start)}
-                      >
-                        {week.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-
             {variationSourceCode && (
               <p className="working-variation manager-help" data-help={editableCopy.copyCountHelp}>
                 <b>Variace</b>
@@ -2216,6 +2409,7 @@ export default function Home() {
                   kind="investment"
                   {...sharedTvl}
                   showControls
+                  headerFields={workingHeaderFields}
                   onBack={() => setEntryStage("variants")}
                   onFinish={openStampedPreview}
                   onInspect={setSelected}
@@ -2268,7 +2462,7 @@ export default function Home() {
             <label className="unused-project-toggle">
               <input
                 type="checkbox"
-                disabled={locked}
+                disabled={role === "participant" || locked}
                 checked={projects[selected].unused}
                 onChange={(event) => updateProject(selected, { unused: event.target.checked })}
               />
@@ -2281,7 +2475,7 @@ export default function Home() {
               Nadpis
               <input
                 autoFocus
-                disabled={locked || projects[selected].unused}
+                disabled={role === "participant" || locked || projects[selected].unused}
                 value={projects[selected].title}
                 onChange={(event) => updateProject(selected, { title: event.target.value })}
               />
@@ -2292,7 +2486,7 @@ export default function Home() {
             >
               Stručný popis
               <textarea
-                disabled={locked || projects[selected].unused}
+                disabled={role === "participant" || locked || projects[selected].unused}
                 rows={6}
                 value={projects[selected].detail}
                 onChange={(event) => updateProject(selected, { detail: event.target.value })}
@@ -2308,7 +2502,7 @@ export default function Home() {
               data-help="Uloží změnu a okamžitě ji přenese do POUKÁZKY, INVESTICE i DOKLADU."
               onClick={() => setSelected(null)}
             >
-              {locked ? "ZAVŘÍT" : "ULOŽIT A PŘENÉST DO TVL"}
+              {role === "participant" || locked ? "ZAVŘÍT" : "ULOŽIT A PŘENÉST DO TVL"}
             </button>
           </section>
         </div>
@@ -2397,3 +2591,4 @@ export default function Home() {
     </main>
   );
 }
+

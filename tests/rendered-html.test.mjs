@@ -223,7 +223,8 @@ test("obrazovka 07 zachovává živou práci správce bez veřejných značek ok
   for (const text of ["screen7-logo", "screen7Guide", "timestampPurpose", "printedIdentityHelp", "TISKNOUT CELÝ TVL PRO EVIDENCI", "POTVRDIT {variant}1"]) assert.match(page, new RegExp(text));
   assert.match(page, /project\.unused \? "× NEPOUŽITO"/);
   assert.match(page, /projects\.filter\(\(project\) => !project\.unused\)/);
-  assert.match(page, /setLive\(\(current\) => \[/);
+  assert.match(page, /writeLocal\(LOCAL_DIRECTORY, updated\)/);
+  assert.match(page, /setLive\(updated\)/);
   assert.doesNotMatch(page, /className="sheet-marker/);
 });
 
@@ -251,7 +252,7 @@ test("horní nabídky nepřekrývá duplicitní nápověda a týdnů jsou čtyř
   const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
   const printCss = await readFile(new URL("../app/print-a4-2026-10-04.css", import.meta.url), "utf8");
   assert.match(page, /weeks\.slice\(0, 4\)\.map/);
-  assert.match(page, /week-option-help/);
+  assert.match(page, /headerFields=\{workingHeaderFields\}/);
   assert.match(page, /data-help=\{editableCopy\.surveyWeekHelp\}/);
   assert.match(page, /publicLabel\(editableCopy\.managerExperienceLabel\)/);
   assert.match(printCss, /grid-template-columns: repeat\(3, minmax\(0, 1fr\)\) !important/);
@@ -288,5 +289,17 @@ test("účastník má už ve volbě role seznam správců", async () => {
   const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
   assert.match(page, /className="role-organiser-list"/);
   assert.match(page, /managerListLabel/);
-  assert.match(page, /setRole\("participant"\); setEntryStage\("app"\)/);
+  assert.match(page, /setRole\("participant"\); setDirectoryReturn\("roles"\); setEntryStage\("manager-list"\)/);
 });
+
+test("společná cesta COTO odděluje čtení, výběr, kopii a potvrzení", async () => {
+  const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /entryStage === "manager-list"/);
+  assert.match(page, /entryStage === "manager-rows"/);
+  assert.match(page, /entryStage === "participant-preview"/);
+  assert.match(page, /Třetí pokus o zvětšení množiny/);
+  assert.match(page, /data-help=\{editableCopy\.managerHelp\}/);
+  assert.match(page, /Zkušebně se uloží pouze anonymní výsledkový řádek/);
+  assert.match(page, /writeLocal\(LOCAL_RESULTS, updated\)/);
+});
+
