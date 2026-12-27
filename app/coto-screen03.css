@@ -187,3 +187,16 @@
 @media (max-width: 620px) {
   .tvl-sheets-screen { padding: 12px; }
 }
+
+/* Výchozí zobrazení vejde na obrazovku jako celý list A4. */
+.tvl-sheet-view {
+  width: min(900px, 100%, calc((100vh - 190px) * 0.70665));
+  min-width: min(280px, 100%);
+}
+.tvl-sheet-view.enlarged { width: min(900px, 100%); }
+.tvl-sheet-navigation { flex-wrap: wrap; }
+.tvl-sheet-navigation button[aria-pressed="false"] { outline: none; }
+.tvl-sheet-navigation .tvl-zoom { margin-left: auto; }
+@media (max-width: 620px) {
+  .tvl-sheet-view { width: 100%; }
+}
