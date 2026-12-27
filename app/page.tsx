@@ -1,5 +1,6 @@
 "use client";
 
+import { DigitalTvlSheet, OriginalTvlSheet } from "./tvl-sheets";
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode, type KeyboardEvent } from "react";
 
 type Project = { title: string; detail: string; unused: boolean };
@@ -1578,8 +1579,8 @@ export default function Home() {
           <div className="role-heading">
             <img className="entry-mini-logo" src="/COTO-testovac/coto-logo-original.png" alt="Logo COTO" />
             <div className="screen03-tvl-buttons" aria-label="Otevřít třídílný volební list">
-              <button type="button" onClick={() => { setSampleReturn("purpose"); setEntryStage("tvl-original"); }}>Originál 2012</button>
-              <button type="button" onClick={() => { setSampleReturn("purpose"); setEntryStage("tvl-sample"); }}>Digitální verze</button>
+              <button type="button" onClick={() => { setSampleReturn("purpose"); setEntryStage("tvl-original"); }}>originál TVL z roku 2012</button>
+              <button type="button" onClick={() => { setSampleReturn("purpose"); setEntryStage("tvl-sample"); }}>digitální TVL pro řešení problémů</button>
             </div>
           </div>
           <div className="purpose-workspace">
@@ -1684,58 +1685,28 @@ export default function Home() {
 
   if (entryStage === "tvl-original") {
     return (
-      <main className="readonly-screen original-tvl-view">
+      <main className="readonly-screen tvl-sheets-screen">
         <div className="readonly-toolbar">
-          <strong>Originál TVL 2012</strong>
+          <strong>originál TVL z roku 2012</strong>
           <button onClick={() => setEntryStage(sampleReturn)}>ZPĚT</button>
-          <a href="/COTO-testovac/tvl-original-2012.pdf" target="_blank" rel="noreferrer">OTEVŘÍT PDF</a>
+          <button onClick={() => setEntryStage("tvl-sample")}>digitální TVL pro řešení problémů</button>
+          <a href="/COTO-testovac/tvl-original-2012.pdf" target="_blank" rel="noreferrer">Otevřít originál PDF</a>
         </div>
-        <object data="/COTO-testovac/tvl-original-2012.pdf" type="application/pdf" aria-label="Originál TVL 2012">
-          <a href="/COTO-testovac/tvl-original-2012.pdf">Otevřít originál TVL 2012</a>
-        </object>
+        <OriginalTvlSheet />
       </main>
     );
   }
 
   if (entryStage === "tvl-sample") {
-    const sample = {
-      ...sharedTvl,
-      variant: "PN" as const,
-      title: "Průzkum názorů",
-      organiser: "Správce průzkumu",
-      managerLogo: "",
-      personal: undefined,
-      projects: initialProjects,
-      participantSymbols: ["", "", "", ""],
-      validFrom: "",
-      validTo: "",
-      activationStamp: "",
-      variationSourceCode: undefined,
-      variationCopyStamp: undefined,
-      codeVisible: false,
-    };
     return (
-      <main className="readonly-screen">
+      <main className="readonly-screen tvl-sheets-screen">
         <div className="readonly-toolbar">
-          <strong>Digitální verze TVL · A4</strong>
+          <strong>digitální TVL pro řešení problémů</strong>
           <button onClick={() => setEntryStage(sampleReturn)}>ZPĚT</button>
+          <button onClick={() => setEntryStage("tvl-original")}>originál TVL z roku 2012</button>
+          <a href="/COTO-testovac/tvl-digitalni-a4.pdf" target="_blank" rel="noreferrer">Otevřít předlohu PDF</a>
         </div>
-        <div className="screen03-preview-help" aria-label="Nápovědy k dílům TVL">
-          {[
-            ["1. POUKÁZKA", "Tento díl zůstává účastníkovi. Osobní údaje jsou pouze v tomto dílu."],
-            ["2. INVESTICE", "Správce připraví návrhy. Účastník je může ohodnotit a odeslat."],
-            ["3. DOKLAD", "Podle shodného kódu a časového razítka lze hledat související záznam."],
-          ].map(([label, help]) => <details key={label}><summary>{label}</summary><p>{help}</p></details>)}
-        </div>
-        <div className="preview-scroll">
-          <div className="tvl-paper original-a4 clean-tvl-preview" style={tvlLayoutStyle}>
-            <TvlSection kind="voucher" {...sample} cleanPreview onInspect={() => {}} />
-            <CutLine label="oddělit POUKÁZKU" />
-            <TvlSection kind="investment" {...sample} cleanPreview onInspect={() => {}} />
-            <CutLine label="oddělit INVESTICI" />
-            <TvlSection kind="receipt" {...sample} cleanPreview onInspect={() => {}} />
-          </div>
-        </div>
+        <DigitalTvlSheet />
       </main>
     );
   }
