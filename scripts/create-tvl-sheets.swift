@@ -35,8 +35,12 @@ func draw(_ c:CGContext) {
   txt(c,"Číslo vybraného kandidáta",27,80+o,9)
   for n in 0..<2 { box(c,148+CGFloat(n)*15,49+o,15,15) }
   for n in 0..<5 { box(c,163+CGFloat(n)*14.8,71+o,14.8,15) }
-  txt(c,"Volitelný kód účastníka",23,103+o,7.2)
+  txt(c,"Identifikační kód tiskopisu",23,103+o,7.2)
+  txt(c,"4 volitelné symboly",182,103+o,6.3,true)
   for n in 0..<21 { box(c,23+CGFloat(n)*(214/21.0),115+o,214/21.0,17) }
+  c.setStrokeColor(ink);c.setLineWidth(1.3)
+  c.move(to:CGPoint(x:23+17*(214/21.0),y:sz.height-115-o))
+  c.addLine(to:CGPoint(x:23+17*(214/21.0),y:sz.height-132-o));c.strokePath()
   box(c,23,145+o,214,79);segment(c,100,145+o,100,224+o)
   txt(c,"Ověřený správce z ARES",28,154+o,7)
   c.setStrokeColor(line);c.setLineWidth(0.65);c.strokeEllipse(in:r(44,162+o,34,34))
