@@ -1,0 +1,50 @@
+.tvl-digital-sheet .tvl-sheet-entry { position: absolute; display: block; }
+.tvl-entry-input {
+  display: block; width: 100%; height: 100%; min-width: 0;
+  padding: 0 2px; border: 0; border-radius: 0; background: transparent;
+  color: #17231f; font: 600 clamp(6px, 1.25vw, 13px)/1 Arial, sans-serif;
+}
+.tvl-sheet-entry.cell .tvl-entry-input { padding: 0; text-align: center; }
+.tvl-entry-input:hover { background: #dcebe580; }
+.tvl-entry-input:focus { outline: 2px solid #17613c; background: #fffdf6; }
+.tvl-sheet-print-value { display: none; }
+.tvl-sheet-workflow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.tvl-sheet-workflow button {
+  border: 2px solid #d4af37; border-radius: 8px; background: #fffdf6; color: #17613c;
+  padding: 8px 12px; font: 700 14px/1.2 Arial, sans-serif; cursor: pointer;
+}
+@page tvlSheet { size: A4 portrait; margin: 0; }
+@media print {
+  html:has(body > main.tvl-sheets-screen), body:has(> main.tvl-sheets-screen) {
+    margin: 0 !important; padding: 0 !important; background: white !important;
+  }
+  body > main.tvl-sheets-screen {
+    display: block !important; page: tvlSheet; width: 210mm !important;
+    min-height: 0 !important; height: auto !important; padding: 0 !important; margin: 0 !important;
+    background: white !important; print-color-adjust: exact; -webkit-print-color-adjust: exact;
+  }
+  body > main.tvl-sheets-screen > .tvl-sheet-view {
+    display: block !important; width: 210mm !important; min-width: 0 !important;
+    max-width: none !important; height: 297mm !important; margin: 0 !important;
+    padding: 0 !important; overflow: hidden !important;
+  }
+  .tvl-sheets-screen .readonly-toolbar, .tvl-sheets-screen .tvl-sheet-navigation,
+  .tvl-sheets-screen .tvl-sheet-note, .tvl-sheets-screen .tvl-sheet-workflow,
+  .tvl-sheets-screen .tvl-entry-input { display: none !important; }
+  .tvl-sheets-screen .tvl-digital-sheet {
+    display: block !important; position: relative; width: 210mm !important; height: 297mm !important;
+  }
+  .tvl-sheets-screen .tvl-sheet-image {
+    display: block !important; width: 210mm !important; height: 297mm !important;
+    max-width: none !important; margin: 0 !important; box-shadow: none !important;
+  }
+  .tvl-sheets-screen .tvl-sheet-print-value {
+    display: block; width: 100%; height: 100%; overflow: hidden;
+    color: #17231f; font: 600 8pt/1.1 Arial, sans-serif; padding: 0 1pt; overflow-wrap: anywhere;
+  }
+  .tvl-sheets-screen .tvl-sheet-entry.cell .tvl-sheet-print-value { padding: 0; text-align: center; }
+}
+@media screen {
+  .tvl-digital-sheet { container-type: inline-size; }
+  .tvl-digital-sheet .tvl-entry-input { font-size: clamp(5px, 1.35cqw, 13px); }
+}
