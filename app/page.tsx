@@ -38,7 +38,7 @@ type ConfirmedSurvey = {
   order?: number;
   rootTopic?: string;
 };
-type ResultRow = { topic: string; personalCode: string; stamp: string; score: number; surveyCode?: string };
+type ResultRow = { topic: string; personalCode: string; stamp: string; score: number; surveyCode?: string; topicScores?: Record<string, number> };
 const LOCAL_DIRECTORY = "coto-local-directory-v1";
 const LOCAL_RESULTS = "coto-local-results-v1";
 const LOCAL_COPY_LIMIT = "coto-local-copy-limit-v1";
@@ -684,7 +684,8 @@ function TvlSection({
           </div>
 
           <div className="identifier-label">
-            <span>{showWindowGuides && <mark>B</mark>}Volitelný kód účastníka</span>
+            <span>{showWindowGuides && <mark>B</mark>}Identifikační kód tiskopisu</span>
+            <span>4 volitelné symboly</span>
           </div>
           <div className="identifier window-b">
             {identifierCode.split("").map((symbol, index) => (
@@ -1373,7 +1374,15 @@ export default function Home() {
     const personalCode = participantCode + participantSymbols.join("");
     const current = readLocal<ResultRow[]>(LOCAL_RESULTS, resultRows);
     if (current.some(item => item.personalCode === personalCode)) { setFormError("Tento TVL už je uložen."); return; }
-    const updated = [...current, { topic: rootTopic, personalCode, surveyCode: copiedSurveyCode || code, stamp: stamp.toISOString(), score: scores.reduce((sum, n) => sum + n, 0) }];
+    const source = live.find(item => item.code === copiedSurveyCode);
+    const topicScores: Record<string, number> = {};
+    if (source) projects.forEach((project, index) => {
+      if (project.unused) return;
+      const matches = (item: Project | undefined) => !!item && !item.unused && item.title === project.title && item.detail === project.detail;
+      const sourceIndex = matches(source.projects[index]) ? index : source.projects.findIndex(matches);
+      if (sourceIndex >= 0) topicScores[source.code + ":" + sourceIndex] = scores[index];
+    });
+    const updated = [...current, { topic: rootTopic, personalCode, surveyCode: copiedSurveyCode || code, stamp: stamp.toISOString(), score: scores.reduce((sum, n) => sum + n, 0), ...(source ? { topicScores } : {}) }];
     if (!writeLocal(LOCAL_RESULTS, updated)) { setFormError("Místní uložení selhalo. Zkus to znovu."); return; }
     setResultRows(updated);
     setReceipt(
@@ -1706,9 +1715,27 @@ export default function Home() {
           <strong>digitální TVL pro řešení problémů</strong>
           <button onClick={() => setEntryStage(sampleReturn)}>ZPĚT</button>
           <button onClick={() => setEntryStage("tvl-original")}>originál TVL z roku 2012</button>
-          <a href="/COTO-testovac/tvl-digitalni-a4.pdf" target="_blank" rel="noreferrer">Otevřít předlohu PDF</a>
+
         </div>
         <DigitalTvlSheet
+          surveys={live} results={resultRows}
+          onOpenSurvey={(surveyCode, draft) => {
+            const survey = live.find(item => item.code === surveyCode);
+            if (!survey) return;
+            const first = survey.projects.findIndex(project => !project.unused);
+            if (first < 0) return;
+            setRole("participant"); setProjects(survey.projects.map(project => ({ ...project })));
+            setScores(draft.scores); setParticipantSymbols(draft.symbols); setPersonal(draft.personal);
+            setVariant(survey.variant); setCopiedSurveyCode(survey.code);
+            setSourceManager(survey.managerName || "Správce průzkumu");
+            setSourcePeriod({ from: survey.validFrom, to: survey.validTo, period: survey.period });
+            setRootTopic(topicKey(survey, first)); setParticipantTvlCode(draft.code);
+            setVariationSourceCode(survey.code);
+            setVariationCopyStamp(new Date().toLocaleString("cs-CZ", { fractionalSecondDigits: 3 }));
+            setParticipantOpen(true); setScreen7CodeChosen(true); setWeekChosen(true);
+            setReceipt(""); setLocked(false); setPreview(false); setActivationStamp("");
+            setFormError(""); setEntryStage("app");
+          }}
           onManager={(titles) => {
             setSheetDraft(titles); setRole("manager"); setCopySurveyMode(false);
             setCopiedSurveyCode(""); setDirectoryReturn("roles"); setFormError(""); setEntryStage("ares");
@@ -1996,15 +2023,20 @@ export default function Home() {
             <h2>{selectedSurveys[0]?.managerName || "Správce průzkumu"}</h2>
             {selectedSurveys.flatMap(survey => survey.projects.map((project, index) => {
               if (project.unused) return null;
-              const records = resultRows.filter(row => row.topic === topicKey(survey, index));
+              const records = resultRows.flatMap(row => {
+                const score = row.topicScores?.[survey.code + ":" + index];
+                if (score !== undefined) return [{ ...row, score, legacy: false }];
+                if (!row.topicScores && row.topic === topicKey(survey, index)) return [{ ...row, legacy: true }];
+                return [];
+              });
               const last = records[records.length - 1];
               return <article className="directory-result" key={survey.code + ":" + index}>
                 <button onClick={() => { setCopySource(survey); setSourceTopic(index); setSourceReturn("manager-rows"); setFormError(""); setEntryStage("copy-source"); }}>
                   <span>{survey.activationStamp} · {survey.variant}{survey.order || 1} · {survey.code}</span>
-                  <span>Poslední vložení: {last ? new Date(last.stamp).toLocaleString("cs-CZ") : survey.activationStamp} · Kopírováno {records.length}× · Součet {records.reduce((sum, row) => sum + row.score, 0)}</span>
+                  <span>Poslední vložení: {last ? new Date(last.stamp).toLocaleString("cs-CZ") : survey.activationStamp} · Hodnocení {records.filter(row => !row.legacy).length}× · Součet {records.filter(row => !row.legacy).reduce((sum, row) => sum + row.score, 0)}</span>
                   <strong>{project.title}</strong>
                 </button>
-                {records.map(row => <div className="directory-personal-result" key={row.personalCode}><code>{row.personalCode}</code><span>{new Date(row.stamp).toLocaleString("cs-CZ")} · {row.score} bodů</span></div>)}
+                {records.map(row => <div className="directory-personal-result" key={row.personalCode}><code>{row.personalCode}</code><span>{new Date(row.stamp).toLocaleString("cs-CZ")} · {row.legacy ? `starší součet TVL ${row.score}` : `${row.score} bodů`}</span></div>)}
               </article>;
             }))}
             <button className="muted" onClick={() => setEntryStage("manager-list")}>ZPĚT NA SEZNAM SPRÁVCŮ</button>
