@@ -115,3 +115,75 @@
 .screen03-preview-help details { font: 16px/1.4 Arial, sans-serif; color: #23382b; }
 .screen03-preview-help summary { cursor: pointer; font-weight: 700; }
 .screen03-preview-help p { margin: 4px 0 8px 18px; }
+
+/* Tlačítka mají světlý podklad a zlatý rámeček jako logo. */
+.purpose-panel .screen03-tvl-buttons button {
+  background: #fffdf6 !important;
+  color: #17613c !important;
+  border: 2px solid #d4af37 !important;
+  border-radius: 9px;
+  padding: 2px 4px !important;
+  font: 700 12px/1.12 Arial, sans-serif !important;
+  text-transform: none !important;
+  white-space: normal;
+}
+.tvl-sheets-screen .readonly-toolbar {
+  max-width: 900px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.tvl-sheets-screen .readonly-toolbar button,
+.tvl-sheets-screen .readonly-toolbar a,
+.tvl-sheet-navigation button {
+  border: 2px solid #d4af37;
+  border-radius: 8px;
+  background: #fffdf6;
+  color: #17613c;
+  padding: 8px 12px;
+  font: 700 14px/1.2 Arial, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+.tvl-sheet-view {
+  width: min(900px, 100%);
+  margin: 0 auto;
+}
+.tvl-sheet-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 595 / 842;
+  background: white;
+  box-shadow: 0 3px 20px #0002;
+}
+.tvl-sheet-navigation {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.tvl-sheet-navigation button[aria-pressed="true"] {
+  outline: 2px solid #17613c;
+}
+.tvl-sheet-note {
+  font: 14px/1.4 Arial, sans-serif;
+  margin: 0 0 12px;
+}
+.tvl-digital-sheet { position: relative; }
+.tvl-sheet-field {
+  position: absolute;
+  box-sizing: border-box;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: #173f32;
+  padding: 0 2px;
+  font: 600 clamp(6px, 1.25vw, 13px)/1 Arial, sans-serif;
+}
+.tvl-sheet-field:focus {
+  outline: 2px solid #17613c;
+  background: #fffdf6;
+  z-index: 1;
+}
+@media (max-width: 620px) {
+  .tvl-sheets-screen { padding: 12px; }
+}
