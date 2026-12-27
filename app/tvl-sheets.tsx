@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
+import { downloadFilledTvl, type SheetField } from "./tvl-pdf";
 
 const base = "/COTO-testovac";
 const parts = ["POUKÁZKA", "INVESTICE", "DOKLAD"];
@@ -32,9 +33,12 @@ export function DigitalTvlSheet({ onManager, onParticipant }: {
   onManager: (titles: string[]) => void; onParticipant: () => void;
 }) {
   const [values, setValues] = useState<Record<string, string>>({});
+  const [pdfStatus, setPdfStatus] = useState("");
+  const fields: SheetField[] = [];
   const [enlarged, setEnlarged] = useState(false);
   function field(key: string, label: string, x: number, y: number, w: number, h: number, mode: FieldMode = "text") {
     const value = values[key] || "";
+    fields.push({ x, y, w, h, value, centered: mode === "cell" || mode === "digit" });
     return <span key={`${key}-${y}`} className={"tvl-sheet-entry " + (mode === "cell" || mode === "digit" ? "cell" : "")}
       style={position(x, y, w, h)}>
       <input className="tvl-entry-input" aria-label={label} autoComplete="off"
@@ -52,6 +56,14 @@ export function DigitalTvlSheet({ onManager, onParticipant }: {
   }
   return <div className={"tvl-sheet-view" + (enlarged ? " enlarged" : "")}>
     <SheetControls enlarged={enlarged} onZoom={() => setEnlarged(!enlarged)} />
+    <div className="tvl-sheet-workflow">
+      <button type="button" onClick={async () => {
+        setPdfStatus("Připravuji PDF…");
+        try { await downloadFilledTvl(`${base}/tvl-digitalni-a4.png`, fields); setPdfStatus("PDF je připravené ke stažení a tisku."); }
+        catch { setPdfStatus("PDF se nepodařilo vytvořit. Zkus znovu nebo použij tisk."); }
+      }}>Stáhnout vyplněné PDF</button>
+    </div>
+    <p role="status" className="tvl-sheet-note">{pdfStatus}</p>
     <p className="tvl-sheet-note">Vyplň pole přímo v listu. Tisk obsahuje zadané údaje. Návrhy lze přenést do práce správce.</p>
     <div className="tvl-digital-sheet">
       <img className="tvl-sheet-image" src={`${base}/tvl-digitalni-a4.png`}
