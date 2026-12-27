@@ -837,6 +837,7 @@ export default function Home() {
   const weeks = useMemo(() => buildWeekOptions(), []);
   const [entryStage, setEntryStage] = useState<EntryStage>("icon");
   const [role, setRole] = useState<"manager" | "participant">("manager");
+  const [sheetDraft, setSheetDraft] = useState<string[] | null>(null);
   const [variant, setVariant] = useState<VariantCode>("PN");
   const [hoveredVariant, setHoveredVariant] = useState<VariantCode>("PN");
   const [projects, setProjects] = useState<Project[]>(initialProjects);
@@ -1198,7 +1199,8 @@ export default function Home() {
     setLocked(false);
     setPreview(false);
     setActivationStamp("");
-    setProjects(initialProjects.map(project => ({ ...project })));
+    setProjects(initialProjects.map((project, index) => ({ ...project, title: sheetDraft?.[index] || "" })));
+    setSheetDraft(null);
     setDraftSuffix(crypto.randomUUID().replaceAll("-", "").slice(0, 7).toUpperCase());
     setVariant(nextVariant);
     setHoveredVariant(nextVariant);
@@ -1706,7 +1708,15 @@ export default function Home() {
           <button onClick={() => setEntryStage("tvl-original")}>originál TVL z roku 2012</button>
           <a href="/COTO-testovac/tvl-digitalni-a4.pdf" target="_blank" rel="noreferrer">Otevřít předlohu PDF</a>
         </div>
-        <DigitalTvlSheet />
+        <DigitalTvlSheet
+          onManager={(titles) => {
+            setSheetDraft(titles); setRole("manager"); setCopySurveyMode(false);
+            setCopiedSurveyCode(""); setDirectoryReturn("roles"); setFormError(""); setEntryStage("ares");
+          }}
+          onParticipant={() => {
+            setRole("participant"); setDirectoryReturn("roles"); setFormError(""); setEntryStage("manager-list");
+          }}
+        />
       </main>
     );
   }
